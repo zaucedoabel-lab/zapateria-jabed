@@ -10,12 +10,15 @@
 <meta name="theme-color" content="#f0b429">
 <title>Zapatería JABED</title>
 <link rel="manifest" href="data:application/json,{&quot;name&quot;:&quot;Zapatería JABED&quot;,&quot;short_name&quot;:&quot;JABED&quot;,&quot;start_url&quot;:&quot;/&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;%230f0f12&quot;,&quot;theme_color&quot;:&quot;%23f0b429&quot;,&quot;orientation&quot;:&quot;any&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23f0b429'/%3E%3Ctext y='0.9em' font-size='75' text-anchor='middle' x='50'%3E👟%3C/text%3E%3C/svg%3E&quot;,&quot;sizes&quot;:&quot;any&quot;,&quot;type&quot;:&quot;image/svg+xml&quot;}]}">
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 
 <!-- Firebase -->
+<script>
+function _deb(fn,ms){ fn._t&&clearTimeout(fn._t); fn._t=setTimeout(fn,ms||250); }
+</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, query, orderBy, where, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, query, orderBy, where, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 // Storage removido - fotos se guardan en base64
 
@@ -32,15 +35,17 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const db  = getFirestore(app);
+let db;
+try{ db = initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})}); }
+catch(e){ console.warn('Cache local no disponible:',e); db = getFirestore(app); }
 const auth = getAuth(app);
 const storage = null;
 
 window._fb = { db, auth, storage:null, collection, doc, addDoc, setDoc, updateDoc, deleteDoc,
   getDocs, onSnapshot, query, orderBy, where, getDoc, writeBatch, serverTimestamp,
   signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged,
-  reauthenticateWithCredential, EmailAuthProvider,
-  ref:null, uploadString:null, getDownloadURL:null, deleteObject:null };
+  ref:null, uploadString:null, getDownloadURL:null, deleteObject:null,
+  reauthenticateWithCredential, EmailAuthProvider };
 </script>
 
 <style>
@@ -873,7 +878,7 @@ body.tema-crema .mod-back-btn{background:#374151!important;color:#fff!important}
 body.tema-crema .mod-module-label{color:#1e293b!important}
 body.tema-crema .tab-row{border-bottom-color:#e0d0ba!important}
 body.tema-crema .tab-btn{color:#64748b!important;background:transparent!important}
-body.tema-crema .tab-btn.on{color:#fff!important;background:var(--accent)!important;border-bottom-color:var(--accent)!important}
+body.tema-crema .tab-btn.on{color:var(--accent)!important;border-bottom-color:var(--accent)!important}
 body.tema-crema .badge{background:rgba(0,0,0,.07)!important;color:#374151!important}
 body.tema-crema .b-green{background:#dcfce7!important;color:#16a34a!important}
 body.tema-crema .b-gold{background:#fef3c7!important;color:#d97706!important}
@@ -925,7 +930,7 @@ body.tema-lavanda .mod-back-btn{background:#3d3b55!important;color:#fff!importan
 body.tema-lavanda .mod-module-label{color:#2d2b40!important}
 body.tema-lavanda .tab-row{border-bottom-color:#d4d2e8!important}
 body.tema-lavanda .tab-btn{color:#6b6980!important;background:transparent!important}
-body.tema-lavanda .tab-btn.on{color:#fff!important;background:var(--accent)!important;border-bottom-color:var(--accent)!important}
+body.tema-lavanda .tab-btn.on{color:var(--accent)!important;border-bottom-color:var(--accent)!important}
 body.tema-lavanda .badge{background:rgba(99,102,241,.08)!important;color:#3d3b55!important}
 body.tema-lavanda .b-green{background:#d1fae5!important;color:#065f46!important}
 body.tema-lavanda .b-gold{background:#fef3c7!important;color:#92400e!important}
@@ -944,6 +949,200 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
 #auth{background:linear-gradient(160deg,#0d1b2e 0%,#0a2240 100%)!important}
 #loading{background:#071222!important}
 
+/* ══ TEMAS A / B / C (Configuración → Temas) ══ */
+body.tema-a{--bg:#FAF6F0;--s1:#FFFFFF;--s2:#F3ECE1;--s3:#E9DFCF;--s4:#DDD0BC;--border:#E7DED2;--border2:#E7DED2;--cream:#2B2622;--muted:#6F655C;--faint:#9A8F84;--accent:#8A6A3B;--accent2:#8A6A3B;--accent-dim:rgba(138,106,59,.12);--gold:#8A6A3B;--gold-dim:rgba(138,106,59,.12);--red:#B3261E;--green:#2F7D4F;--blue:#2D5F9A;--orange:#B45309;--radius:14px;--font:'Inter',sans-serif;--display:'Playfair Display',serif;background:#FAF6F0!important;color:#2B2622;font-family:'Inter',sans-serif}
+body.tema-a #app,body.tema-a .main{background:#FAF6F0!important}
+body.tema-a .content,body.tema-a .page{background:transparent!important}
+body.tema-a #page-grid-menu{background:#FAF6F0!important}
+body.tema-a #gm-greeting>div:first-child{color:#2B2622!important;font-family:'Playfair Display',serif!important}
+body.tema-a #gm-greeting>div:last-child{color:#6F655C!important}
+body.tema-a .gm-cat-card,body.tema-a .gm-mod-card{background:#FFFFFF!important;border:1.5px solid #E7DED2!important;box-shadow:0 4px 18px rgba(0,0,0,.12)!important}
+body.tema-a .gm-cat-bg,body.tema-a .gm-mod-bg{background:transparent!important}
+body.tema-a .gm-cat-svg-wrap,body.tema-a .gm-mod-svg-wrap{background:#2B2622!important;border-color:#2B2622!important}
+body.tema-a .gm-cat-name,body.tema-a .gm-mod-name{color:#2B2622!important;text-shadow:none!important;font-family:'Playfair Display',serif!important}
+body.tema-a .gm-cat-count{color:#6F655C!important}
+body.tema-a .gm-title,body.tema-a .gm-greeting-title{color:#2B2622!important}
+body.tema-a .topbar,body.tema-a #nav-bar{background:#2B2622!important;border-bottom:1px solid #B8935A!important;color:#F4EDE3!important}
+body.tema-a .topbar .t-logo,body.tema-a .topbar .t-title{color:#F4EDE3!important}
+body.tema-a #cross-mod-bar{background:#2B2622!important;border-bottom:2px solid #B8935A!important}
+body.tema-a .cmb-tab{background:#3A342E!important;color:#F4EDE3!important;border-right:1px solid rgba(255,255,255,.1)!important;font-family:'Inter',sans-serif!important}
+body.tema-a .cmb-tab:hover{background:#4A423A!important;color:#F4EDE3!important}
+body.tema-a .cmb-tab.active{background:#B8935A!important;color:#2B2622!important;box-shadow:none!important}
+body.tema-a .cmb-back{background:#B8935A!important;color:#2B2622!important;box-shadow:none!important}
+body.tema-a .cmb-user-txt{color:#F4EDE3!important;opacity:.7}
+body.tema-a .cmb-signout{color:#F4EDE3!important;border-color:rgba(255,255,255,.3)!important}
+body.tema-a .card,body.tema-a .scard{background:#FFFFFF!important;border:1px solid #E7DED2!important;border-radius:14px!important;box-shadow:0 1px 3px rgba(43,38,34,.06)!important;}
+body.tema-a .card-title,body.tema-a .mt{color:#2B2622!important;font-family:'Playfair Display',serif!important}
+body.tema-a .sl{color:#6F655C!important}
+body.tema-a .sv{color:#2B2622!important}
+body.tema-a .tw{background:#FFFFFF!important;border-color:#E7DED2!important}
+body.tema-a table{background:#FFFFFF!important}
+body.tema-a table thead tr,body.tema-a table thead th{background:#F3ECE1!important;color:#2B2622!important;border-color:#E7DED2!important}
+body.tema-a table tbody tr{border-bottom-color:#E9DFCF!important}
+body.tema-a table tbody td{color:#2B2622!important}
+body.tema-a .md{background:#FFFFFF!important;border:1px solid #E7DED2!important;border-radius:14px!important}
+body.tema-a .mh,body.tema-a .mf{background:#FAF6F0!important;border-color:#E9DFCF!important}
+body.tema-a input,body.tema-a select,body.tema-a textarea{background:#FFFFFF!important;border:1px solid #E7DED2!important;color:#2B2622!important;border-radius:8px!important}
+body.tema-a input::placeholder,body.tema-a textarea::placeholder{color:#9A8F84!important}
+body.tema-a select option{background:#FFFFFF;color:#2B2622}
+body.tema-a .btn-ghost{background:transparent!important;color:#2B2622!important;border-color:#E7DED2!important}
+body.tema-a .btn-accent,body.tema-a .btn-gold,body.tema-a .tb.on,body.tema-a .tab-btn.on,body.tema-a [id^="ct-"].on{background:#8A6A3B!important;color:#fff!important;border-color:#8A6A3B!important}
+body.tema-a .btn-green{color:#2F7D4F!important}
+body.tema-a .btn-red{color:#B3261E!important}
+body.tema-a .tab-btn:not(.on){color:#6F655C!important;background:transparent!important}
+body.tema-a .mod-nav-bar{background:#FFFFFF!important;border-bottom:1px solid #E7DED2!important}
+body.tema-a .mod-back-btn{background:#2B2622!important;color:#F4EDE3!important}
+body.tema-a .mod-module-label{color:#2B2622!important}
+body.tema-a .search-wrap{background:#FFFFFF!important;border-color:#E7DED2!important}
+body.tema-a .search-wrap input{border:none!important;background:transparent!important}
+body.tema-a .prod-card,body.tema-a .cart-panel,body.tema-a .ci{background:#FFFFFF!important;border-color:#E7DED2!important}
+body.tema-a .ci-name,body.tema-a .qn,body.tema-a .tr-v{color:#2B2622!important}
+body.tema-a .ci-price,body.tema-a .tr-grand{color:#8A6A3B!important}
+body.tema-a .total-box,body.tema-a .ticket{background:#F3ECE1!important;color:#2B2622!important}
+body.tema-a .role-lectura{background:#E9DFCF!important;color:#6F655C!important}
+body.tema-a .nav-item.on,body.tema-a .suc-chip.on,body.tema-a .gcat.on{background:rgba(138,106,59,.12)!important;color:#8A6A3B!important}
+body.tema-a .badge{background:rgba(0,0,0,.07)!important;color:#374151!important}
+body.tema-a .b-green{background:#dcfce7!important;color:#166534!important}
+body.tema-a .b-gold{background:#fef3c7!important;color:#92400e!important}
+body.tema-a .b-blue{background:#dbeafe!important;color:#1e40af!important}
+body.tema-a .b-red{background:#fee2e2!important;color:#991b1b!important}
+body.tema-a .b-gray{background:#f1f5f9!important;color:#475569!important}
+body.tema-a ::-webkit-scrollbar-track{background:#F3ECE1!important}body.tema-a ::-webkit-scrollbar-thumb{background:#DDD0BC!important}
+body.tema-b{--bg:#121214;--s1:#1C1C20;--s2:#25252B;--s3:#2C2C33;--s4:#36363E;--border:#2C2C33;--border2:#2C2C33;--cream:#F5EFE6;--muted:#A9A39A;--faint:#6E695F;--accent:#D4AF6A;--accent2:#E3C58A;--accent-dim:rgba(212,175,106,.14);--gold:#D4AF6A;--gold-dim:rgba(212,175,106,.14);--red:#E8837D;--green:#5FBF8A;--blue:#7FB0E8;--orange:#E5A55A;--radius:16px;--font:'Manrope',sans-serif;--display:'Cormorant Garamond',serif;background:#121214!important;color:#F5EFE6;font-family:'Manrope',sans-serif}
+body.tema-b #app,body.tema-b .main{background:#121214!important}
+body.tema-b .content,body.tema-b .page{background:transparent!important}
+body.tema-b #page-grid-menu{background:#121214!important}
+body.tema-b #gm-greeting>div:first-child{color:#F5EFE6!important;font-family:'Cormorant Garamond',serif!important}
+body.tema-b #gm-greeting>div:last-child{color:#A9A39A!important}
+body.tema-b .gm-cat-card,body.tema-b .gm-mod-card{background:#1C1C20!important;border:1.5px solid #2C2C33!important;box-shadow:0 4px 18px rgba(0,0,0,.12)!important}
+body.tema-b .gm-cat-bg,body.tema-b .gm-mod-bg{background:transparent!important}
+body.tema-b .gm-cat-svg-wrap,body.tema-b .gm-mod-svg-wrap{background:#2C2C33!important;border-color:#2C2C33!important}
+body.tema-b .gm-cat-name,body.tema-b .gm-mod-name{color:#F5EFE6!important;text-shadow:none!important;font-family:'Cormorant Garamond',serif!important}
+body.tema-b .gm-cat-count{color:#A9A39A!important}
+body.tema-b .gm-title,body.tema-b .gm-greeting-title{color:#F5EFE6!important}
+body.tema-b .topbar,body.tema-b #nav-bar{background:#0C0C0E!important;border-bottom:1px solid #D4AF6A!important;color:#F5EFE6!important}
+body.tema-b .topbar .t-logo,body.tema-b .topbar .t-title{color:#F5EFE6!important}
+body.tema-b #cross-mod-bar{background:#0C0C0E!important;border-bottom:2px solid #D4AF6A!important}
+body.tema-b .cmb-tab{background:#1C1C20!important;color:#F5EFE6!important;border-right:1px solid rgba(255,255,255,.1)!important;font-family:'Manrope',sans-serif!important}
+body.tema-b .cmb-tab:hover{background:#2C2C33!important;color:#F5EFE6!important}
+body.tema-b .cmb-tab.active{background:#D4AF6A!important;color:#141416!important;box-shadow:none!important}
+body.tema-b .cmb-back{background:#D4AF6A!important;color:#141416!important;box-shadow:none!important}
+body.tema-b .cmb-user-txt{color:#F5EFE6!important;opacity:.7}
+body.tema-b .cmb-signout{color:#F5EFE6!important;border-color:rgba(255,255,255,.3)!important}
+body.tema-b .card,body.tema-b .scard{background:#1C1C20!important;border:1px solid #2C2C33!important;border-radius:16px!important;}
+body.tema-b .card-title,body.tema-b .mt{color:#F5EFE6!important;font-family:'Cormorant Garamond',serif!important}
+body.tema-b .sl{color:#A9A39A!important}
+body.tema-b .sv{color:#F5EFE6!important}
+body.tema-b .tw{background:#1C1C20!important;border-color:#2C2C33!important}
+body.tema-b table{background:#1C1C20!important}
+body.tema-b table thead tr,body.tema-b table thead th{background:#25252B!important;color:#F5EFE6!important;border-color:#2C2C33!important}
+body.tema-b table tbody tr{border-bottom-color:#2C2C33!important}
+body.tema-b table tbody td{color:#F5EFE6!important}
+body.tema-b .md{background:#1C1C20!important;border:1px solid #2C2C33!important;border-radius:16px!important}
+body.tema-b .mh,body.tema-b .mf{background:#121214!important;border-color:#2C2C33!important}
+body.tema-b input,body.tema-b select,body.tema-b textarea{background:#1C1C20!important;border:1px solid #36363E!important;color:#F5EFE6!important;border-radius:8px!important}
+body.tema-b input::placeholder,body.tema-b textarea::placeholder{color:#6E695F!important}
+body.tema-b select option{background:#1C1C20;color:#F5EFE6}
+body.tema-b .btn-ghost{background:transparent!important;color:#F5EFE6!important;border-color:#36363E!important}
+body.tema-b .btn-accent,body.tema-b .btn-gold,body.tema-b .tb.on,body.tema-b .tab-btn.on,body.tema-b [id^="ct-"].on{background:#D4AF6A!important;color:#141416!important;border-color:#D4AF6A!important}
+body.tema-b .btn-green{color:#5FBF8A!important}
+body.tema-b .btn-red{color:#E8837D!important}
+body.tema-b .tab-btn:not(.on){color:#A9A39A!important;background:transparent!important}
+body.tema-b .mod-nav-bar{background:#1C1C20!important;border-bottom:1px solid #2C2C33!important}
+body.tema-b .mod-back-btn{background:#0C0C0E!important;color:#F5EFE6!important}
+body.tema-b .mod-module-label{color:#F5EFE6!important}
+body.tema-b .search-wrap{background:#1C1C20!important;border-color:#2C2C33!important}
+body.tema-b .search-wrap input{border:none!important;background:transparent!important}
+body.tema-b .prod-card,body.tema-b .cart-panel,body.tema-b .ci{background:#1C1C20!important;border-color:#2C2C33!important}
+body.tema-b .ci-name,body.tema-b .qn,body.tema-b .tr-v{color:#F5EFE6!important}
+body.tema-b .ci-price,body.tema-b .tr-grand{color:#D4AF6A!important}
+body.tema-b .total-box,body.tema-b .ticket{background:#25252B!important;color:#F5EFE6!important}
+body.tema-b .role-lectura{background:#2C2C33!important;color:#A9A39A!important}
+body.tema-b .nav-item.on,body.tema-b .suc-chip.on,body.tema-b .gcat.on{background:rgba(212,175,106,.14)!important;color:#D4AF6A!important}
+body.tema-b ::-webkit-scrollbar-track{background:#1C1C20!important}body.tema-b ::-webkit-scrollbar-thumb{background:#36363E!important}
+body.tema-c{--bg:#F4F4F6;--s1:#FFFFFF;--s2:#ECECF0;--s3:#E0E0E6;--s4:#D2D2DA;--border:#111111;--border2:#111111;--cream:#111111;--muted:#55555F;--faint:#8A8A94;--accent:#D92D20;--accent2:#D92D20;--accent-dim:rgba(217,45,32,.10);--gold:#B42318;--gold-dim:rgba(217,45,32,.10);--red:#B42318;--green:#1E7A46;--blue:#1D4ED8;--orange:#C2410C;--radius:10px;--font:'Inter',sans-serif;--display:'Space Grotesk',sans-serif;background:#F4F4F6!important;color:#111111;font-family:'Inter',sans-serif}
+body.tema-c #app,body.tema-c .main{background:#F4F4F6!important}
+body.tema-c .content,body.tema-c .page{background:transparent!important}
+body.tema-c #page-grid-menu{background:#F4F4F6!important}
+body.tema-c #gm-greeting>div:first-child{color:#111111!important;font-family:'Space Grotesk',sans-serif!important}
+body.tema-c #gm-greeting>div:last-child{color:#55555F!important}
+body.tema-c .gm-cat-card,body.tema-c .gm-mod-card{background:#FFFFFF!important;border:2px solid #111111!important;box-shadow:4px 4px 0 #111!important}
+body.tema-c .gm-cat-bg,body.tema-c .gm-mod-bg{background:transparent!important}
+body.tema-c .gm-cat-svg-wrap,body.tema-c .gm-mod-svg-wrap{background:#111111!important;border-color:#111111!important}
+body.tema-c .gm-cat-name,body.tema-c .gm-mod-name{color:#111111!important;text-shadow:none!important;font-family:'Space Grotesk',sans-serif!important}
+body.tema-c .gm-cat-count{color:#55555F!important}
+body.tema-c .gm-title,body.tema-c .gm-greeting-title{color:#111111!important}
+body.tema-c .topbar,body.tema-c #nav-bar{background:#111111!important;border-bottom:3px solid #D92D20!important;color:#FFFFFF!important}
+body.tema-c .topbar .t-logo,body.tema-c .topbar .t-title{color:#FFFFFF!important}
+body.tema-c #cross-mod-bar{background:#111111!important;border-bottom:3px solid #D92D20!important}
+body.tema-c .cmb-tab{background:#222222!important;color:#FFFFFF!important;border-right:1px solid rgba(255,255,255,.1)!important;font-family:'Inter',sans-serif!important}
+body.tema-c .cmb-tab:hover{background:#333333!important;color:#FFFFFF!important}
+body.tema-c .cmb-tab.active{background:#D92D20!important;color:#FFFFFF!important;box-shadow:none!important}
+body.tema-c .cmb-back{background:#FFFFFF!important;color:#111111!important;box-shadow:none!important}
+body.tema-c .cmb-user-txt{color:#FFFFFF!important;opacity:.7}
+body.tema-c .cmb-signout{color:#FFFFFF!important;border-color:rgba(255,255,255,.3)!important}
+body.tema-c .card,body.tema-c .scard{background:#FFFFFF!important;border:1px solid #111111!important;border-radius:10px!important;box-shadow:4px 4px 0 #111!important;border-width:2px!important;}
+body.tema-c .card-title,body.tema-c .mt{color:#111111!important;font-family:'Space Grotesk',sans-serif!important;text-transform:uppercase;letter-spacing:.5px}
+body.tema-c .sl{color:#55555F!important}
+body.tema-c .sv{color:#111111!important}
+body.tema-c .tw{background:#FFFFFF!important;border-color:#111111!important}
+body.tema-c table{background:#FFFFFF!important}
+body.tema-c table thead tr,body.tema-c table thead th{background:#ECECF0!important;color:#111111!important;border-color:#111111!important}
+body.tema-c table tbody tr{border-bottom-color:#E0E0E6!important}
+body.tema-c table tbody td{color:#111111!important}
+body.tema-c .md{background:#FFFFFF!important;border:2px solid #111111!important;border-radius:10px!important}
+body.tema-c .mh,body.tema-c .mf{background:#F4F4F6!important;border-color:#111111!important}
+body.tema-c input,body.tema-c select,body.tema-c textarea{background:#FFFFFF!important;border:1px solid #111111!important;color:#111111!important;border-radius:8px!important}
+body.tema-c input::placeholder,body.tema-c textarea::placeholder{color:#8A8A94!important}
+body.tema-c select option{background:#FFFFFF;color:#111111}
+body.tema-c .btn-ghost{background:transparent!important;color:#111111!important;border-color:#111111!important}
+body.tema-c .btn-accent,body.tema-c .btn-gold,body.tema-c .tb.on,body.tema-c .tab-btn.on,body.tema-c [id^="ct-"].on{background:#D92D20!important;color:#fff!important;border-color:#D92D20!important}
+body.tema-c .btn-green{color:#1E7A46!important}
+body.tema-c .btn-red{color:#B42318!important}
+body.tema-c .tab-btn:not(.on){color:#55555F!important;background:transparent!important}
+body.tema-c .mod-nav-bar{background:#FFFFFF!important;border-bottom:1px solid #111111!important}
+body.tema-c .mod-back-btn{background:#111111!important;color:#FFFFFF!important}
+body.tema-c .mod-module-label{color:#111111!important}
+body.tema-c .search-wrap{background:#FFFFFF!important;border-color:#111111!important}
+body.tema-c .search-wrap input{border:none!important;background:transparent!important}
+body.tema-c .prod-card,body.tema-c .cart-panel,body.tema-c .ci{background:#FFFFFF!important;border-color:#111111!important}
+body.tema-c .ci-name,body.tema-c .qn,body.tema-c .tr-v{color:#111111!important}
+body.tema-c .ci-price,body.tema-c .tr-grand{color:#B42318!important}
+body.tema-c .total-box,body.tema-c .ticket{background:#ECECF0!important;color:#111111!important}
+body.tema-c .role-lectura{background:#E0E0E6!important;color:#55555F!important}
+body.tema-c .nav-item.on,body.tema-c .suc-chip.on,body.tema-c .gcat.on{background:rgba(217,45,32,.10)!important;color:#B42318!important}
+body.tema-c .badge{background:rgba(0,0,0,.07)!important;color:#374151!important}
+body.tema-c .b-green{background:#dcfce7!important;color:#166534!important}
+body.tema-c .b-gold{background:#fef3c7!important;color:#92400e!important}
+body.tema-c .b-blue{background:#dbeafe!important;color:#1e40af!important}
+body.tema-c .b-red{background:#fee2e2!important;color:#991b1b!important}
+body.tema-c .b-gray{background:#f1f5f9!important;color:#475569!important}
+body.tema-c ::-webkit-scrollbar-track{background:#ECECF0!important}body.tema-c ::-webkit-scrollbar-thumb{background:#D2D2DA!important}
+
+/* Tarjetas de Temas */
+.tema-opt{cursor:pointer;border-radius:14px;border:2px solid var(--border);overflow:hidden;background:var(--s1);transition:transform .15s,box-shadow .15s}
+.tema-opt:hover{transform:translateY(-3px)}
+.tema-opt.sel{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-dim)}
+/* Móvil: nada se corta por la derecha */
+@media(max-width:700px){
+  .content{padding-left:12px!important;padding-right:12px!important;max-width:100vw;overflow-x:hidden}
+  .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .pos-wrap{grid-template-columns:1fr!important;height:auto!important}
+  .corte-grid{grid-template-columns:1fr!important}
+}
+
+/* Retoques finales de diseño */
+body[class*="tema-"] button[onclick="abrirArticuloSinCodigo()"]{background:var(--accent)!important;color:var(--bg)!important;box-shadow:none!important;border-radius:var(--radius)!important}
+body.tema-a button[onclick="abrirArticuloSinCodigo()"],body.tema-c button[onclick="abrirArticuloSinCodigo()"]{color:#fff!important}
+body[class*="tema-"] .btn{border-radius:10px;font-family:var(--font)}
+body[class*="tema-"] .toast{font-family:var(--font)}
+@media(max-width:700px){
+  body[class*="tema-"] .btn{min-height:40px}
+  body[class*="tema-"] input,body[class*="tema-"] select{font-size:16px!important}
+  body[class*="tema-"] .tw table{min-width:520px}
+}
+/* ══ FIN TEMAS A/B/C ══ */
+
 
 
 /* Reportes chart bars */
@@ -960,7 +1159,7 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
-<body>
+<body class="tema-a">
 
 <!-- LOADING -->
 <div id="loading"><div class="spin"></div><div class="load-logo">👟 Zapatería JABED</div></div>
@@ -1336,7 +1535,7 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
             <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
               <div style="flex:1;min-width:180px">
                 <label style="display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">Buscar Estilo / Descripción</label>
-                <div class="search-wrap"><span class="search-ico">🔍</span><input type="text" id="inv-q" placeholder="Código, nombre, marca…" oninput="renderInv()"></div>
+                <div class="search-wrap"><span class="search-ico">🔍</span><input type="text" id="inv-q" placeholder="Código, nombre, marca…" oninput="window._invLimit=150;_deb(renderInv)"></div>
               </div>
               <div>
                 <label style="display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">Categoría</label>
@@ -1356,7 +1555,7 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
               </div>
               <div>
                 <label style="display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">Marca</label>
-                <input type="text" id="inv-marca" placeholder="Todas las marcas" oninput="renderInv()" style="width:130px">
+                <input type="text" id="inv-marca" placeholder="Todas las marcas" oninput="_deb(renderInv)" style="width:130px">
               </div>
               <div>
                 <label style="display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">Sucursal</label>
@@ -1455,7 +1654,7 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
           <!-- Filtros -->
           <div style="background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px">
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">
-              <div class="search-wrap" style="flex:2;min-width:160px"><span class="search-ico">🔍</span><input type="text" id="cat-q" placeholder="Código, nombre, marca…" oninput="renderCatalogo()"></div>
+              <div class="search-wrap" style="flex:2;min-width:160px"><span class="search-ico">🔍</span><input type="text" id="cat-q" placeholder="Código, nombre, marca…" oninput="window._catLimit=120;_deb(renderCatalogo)"></div>
               <select id="cat-cat" onchange="renderCatalogo()" style="width:125px"><option value="">Todas Cat.</option></select>
               <select id="cat-linea" onchange="renderCatalogo()" style="width:125px"><option value="">Todas Líneas</option></select>
               <select id="cat-temp" onchange="renderCatalogo()" style="width:135px"><option value="">Todas Temp.</option><option>Primavera/Verano</option><option>Otoño/Invierno</option><option>Todo el Año</option><option>Liquidación</option><option>2024</option><option>2025</option><option>2026</option><option>2027</option></select>
@@ -1463,6 +1662,11 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
                 <option value="">Todos</option>
                 <option value="normal">Solo normales</option>
                 <option value="liquidacion">Solo liquidación</option>
+              </select>
+              <select id="cat-ubic" onchange="renderCatalogo()" style="width:150px">
+                <option value="">Tienda y Stock</option>
+                <option value="tienda">🏪 Zapatería JABED</option>
+                <option value="bodega">📦 Stock</option>
               </select>
               <span id="cat-count" style="font-size:12px;color:var(--muted);margin-left:auto"></span>
               <button class="btn btn-accent" onclick="abrirModalProducto(null)"
@@ -1988,8 +2192,8 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
 
           <div class="flex-between" style="margin-bottom:14px">
             <div class="flex-row" style="gap:8px;flex-wrap:wrap">
-              <div class="search-wrap" style="width:180px"><span class="search-ico">🔍</span><input type="text" id="cta-q" placeholder="Buscar cliente…" oninput="renderCuentas()"></div>
-              <div class="search-wrap" style="width:160px"><span class="search-ico">#</span><input type="text" id="cta-nota-q" placeholder="Nº de nota…" inputmode="numeric" oninput="renderCuentas()" style="font-family:var(--mono);font-weight:700;letter-spacing:1px"></div>
+              <div class="search-wrap" style="width:180px"><span class="search-ico">🔍</span><input type="text" id="cta-q" placeholder="Buscar cliente…" oninput="_deb(renderCuentas)"></div>
+              <div class="search-wrap" style="width:160px"><span class="search-ico">#</span><input type="text" id="cta-nota-q" placeholder="Nº de nota…" inputmode="numeric" oninput="_deb(renderCuentas)" style="font-family:var(--mono);font-weight:700;letter-spacing:1px"></div>
               <div>
                 <select id="cta-tipo" onchange="renderCuentas()" style="width:130px">
                   <option value="">Todos</option>
@@ -2065,7 +2269,7 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
               <div class="card-title" style="margin-bottom:10px">📦 Seleccionar Artículos</div>
               <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">
                 <div class="search-wrap"><span class="search-ico">🔍</span>
-                  <input type="text" id="pub-q" placeholder="Buscar código, nombre, marca…" oninput="renderPubLista()">
+                  <input type="text" id="pub-q" placeholder="Buscar código, nombre, marca…" oninput="_deb(renderPubLista)">
                 </div>
                 <div style="display:flex;gap:6px">
                   <select id="pub-cat"   onchange="renderPubLista()" style="flex:1"><option value="">Todas Cat.</option></select>
@@ -2304,18 +2508,16 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
             <button class="btn btn-ghost" style="padding:4px 10px;font-size:11px" onclick="filtroHistRapido('semana')" id="fh-semana">
               Sem. actual <span id="fh-semana-num" style="font-family:monospace;font-weight:900;color:var(--gold);margin-left:3px"></span>
             </button>
-            <div style="display:flex;align-items:center;gap:0;background:var(--s2);border:1px solid var(--border);border-radius:6px;overflow:hidden">
-              <span style="font-size:10px;color:var(--muted);padding:0 5px;white-space:nowrap">Sem.#</span>
-              <button onclick="navSemana(-1)" style="background:none;border:none;color:var(--muted);cursor:pointer;padding:2px 5px;font-size:12px;line-height:1" title="Semana anterior">▼</button>
+            <div style="display:flex;align-items:center;gap:3px;background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:2px 6px">
+              <span style="font-size:10px;color:var(--muted)">Sem.#</span>
               <input type="number" id="fh-num-semana" min="1" max="53" placeholder="N°"
-                style="width:34px;padding:2px 2px;font-size:11px;background:transparent;border:none;color:var(--cream);text-align:center"
-                onchange="navSemana(0)">
-              <button onclick="navSemana(1)" id="fh-sem-up" style="background:none;border:none;color:var(--muted);cursor:pointer;padding:2px 5px;font-size:12px;line-height:1" title="Semana siguiente">▲</button>
+                style="width:40px;padding:2px 4px;font-size:11px;background:transparent;border:none;color:var(--cream)"
+                onchange="filtroHistRapido('nSemana')">
             </div>
             <button class="btn btn-ghost" style="padding:4px 10px;font-size:11px" onclick="filtroHistRapido('mes')" id="fh-mes">Este mes</button>
             <button class="btn btn-ghost" style="padding:4px 10px;font-size:11px;color:var(--muted)" onclick="limpiarFiltrosHist()">✕</button>
             <div style="margin-left:auto;display:flex;gap:6px">
-              <button class="btn btn-ghost" style="padding:4px 10px;font-size:11px;color:#ef4444;border-color:rgba(239,68,68,.4)" onclick="exportarTablaSemanalPDF()">🖨️ PDF Tabla</button>
+              <button class="btn btn-ghost" style="padding:4px 10px;font-size:11px;color:#ef4444;border-color:rgba(239,68,68,.4)" onclick="descargarTablaSemanalPDF()">⬇️ PDF Tabla</button>
               <button class="btn btn-ghost" style="padding:4px 10px;font-size:11px" onclick="exportarHistorialExcel()">📊 Excel</button>
             </div>
           </div>
@@ -2341,13 +2543,12 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
                 <option value="monedero">Monedero</option>
                 <option value="mixto">Mixto</option>
               </select>
-              <select id="h-tipo" onchange="renderHist()" style="padding:4px 6px;font-size:11px;width:130px">
+              <select id="h-tipo" onchange="renderHist()" style="padding:4px 6px;font-size:11px;width:110px">
                 <option value="">Todos</option>
                 <option value="venta">Venta</option>
                 <option value="apartado">Apartado</option>
                 <option value="credito">Crédito</option>
                 <option value="abono">Abono</option>
-                <option value="devolucion">↩ Devoluciones</option>
               </select>
               <select id="h-suc" onchange="renderHist()" style="padding:4px 6px;font-size:11px;width:130px"><option value="">Todas sucursales</option></select>
             </div>
@@ -2362,6 +2563,9 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
           </div>
 
           <!-- Tabla semanal -->
+          <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
+            <button class="btn btn-accent" id="btn-pdf-tabla-sem" style="padding:6px 14px;font-size:12px" onclick="descargarTablaSemanalPDF()">⬇️ Descargar PDF de esta tabla</button>
+          </div>
           <div id="h-semana-tabla-wrap" style="margin-bottom:10px;overflow-x:auto;max-width:100%;min-width:300px">
             <table id="h-semana-tabla" style="border-collapse:collapse;table-layout:fixed;width:100%;border:2px solid #cbd5e1;border-radius:6px;overflow:hidden">
               <thead><tr></tr></thead>
@@ -2658,7 +2862,7 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
 
           <div class="flex-between" style="margin-bottom:14px">
             <div class="flex-row" style="gap:8px;flex-wrap:wrap">
-              <div class="search-wrap" style="width:220px"><span class="search-ico">🔍</span><input type="text" id="cli-q" placeholder="Buscar cliente…" oninput="renderClientes()"></div>
+              <div class="search-wrap" style="width:220px"><span class="search-ico">🔍</span><input type="text" id="cli-q" placeholder="Buscar cliente…" oninput="_deb(renderClientes)"></div>
             </div>
             <div class="flex-row" style="gap:8px">
               <button class="btn btn-ghost btn-sm" onclick="exportarClientesExcel()">📊 Exportar Excel</button>
@@ -3030,7 +3234,7 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center">
             <div class="search-wrap" style="flex:1;min-width:180px">
               <span class="search-ico">🔍</span>
-              <input type="text" id="an-q" placeholder="Buscar estilo, descripción, marca…" oninput="renderAnalisis()">
+              <input type="text" id="an-q" placeholder="Buscar estilo, descripción, marca…" oninput="_deb(renderAnalisis)">
             </div>
             <select id="an-cat"   onchange="renderAnalisis()" style="width:140px"><option value="">Todas categorías</option></select>
             <select id="an-linea" onchange="renderAnalisis()" style="width:130px"><option value="">Todas líneas</option></select>
@@ -3103,7 +3307,7 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
 
           <div class="flex-between" style="margin-bottom:14px">
             <div class="flex-row" style="gap:8px;flex-wrap:wrap">
-              <div class="search-wrap"><span class="search-ico">🔍</span><input type="text" id="costo-q" placeholder="Buscar producto…" oninput="renderCostos()"></div>
+              <div class="search-wrap"><span class="search-ico">🔍</span><input type="text" id="costo-q" placeholder="Buscar producto…" oninput="_deb(renderCostos)"></div>
               <select id="costo-cat" onchange="renderCostos()" style="width:120px"><option value="">Todas Cat.</option></select>
               <select id="costo-linea" onchange="renderCostos()" style="width:120px"><option value="">Todas Líneas</option></select>
               <select id="costo-sin-costo" onchange="renderCostos()" style="width:145px">
@@ -3160,14 +3364,8 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
   </span>
 </button>
   <div class="mod-module-label" id="mod-cur-name">—</div>
-  <div class="mod-tabs" id="tabs-bitacora">
-    <button class="tab-btn on" id="bit-tab-mov" onclick="setBitacoraTab('movimientos')">📋 Movimientos</button>
-    <button class="tab-btn" id="bit-tab-analisis" onclick="setBitacoraTab('analisis')">📊 Análisis</button>
-  </div>
+  <div class="mod-tabs" id="tabs-bitacora"></div>
 </div>
-
-          <!-- VISTA: Movimientos -->
-          <div id="bit-vista-mov">
 
           <div class="stat-grid sg3" style="margin-bottom:14px">
             <div class="scard gold"><div class="sl">Pendientes de Aprobar</div><div class="sv gold" id="bitacora-pend">0</div></div>
@@ -3194,73 +3392,6 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
             <tbody id="bitacora-tbody"></tbody></table>
           </div>
 
-          </div><!-- fin bit-vista-mov -->
-
-          <!-- VISTA: Análisis de Discrepancias -->
-          <div id="bit-vista-analisis" style="display:none">
-
-            <!-- Filtros análisis -->
-            <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
-              <div style="display:flex;align-items:center;gap:6px;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:5px 12px">
-                <label style="font-size:10px;color:var(--muted);font-weight:600">PERÍODO</label>
-                <select id="an-periodo" onchange="renderBitacoraAnalisis()" style="background:transparent;border:none;color:var(--cream);font-size:12px;font-weight:600">
-                  <option value="7">Últimos 7 días</option>
-                  <option value="30" selected>Últimos 30 días</option>
-                  <option value="90">Últimos 90 días</option>
-                  <option value="365">Este año</option>
-                </select>
-              </div>
-              <div style="display:flex;align-items:center;gap:6px;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:5px 12px">
-                <label style="font-size:10px;color:var(--muted);font-weight:600">USUARIO</label>
-                <select id="an-usuario" onchange="renderBitacoraAnalisis()" style="background:transparent;border:none;color:var(--cream);font-size:12px;font-weight:600">
-                  <option value="">Todos</option>
-                </select>
-              </div>
-              <button class="btn btn-ghost btn-sm" onclick="renderBitacoraAnalisis()">🔄</button>
-            </div>
-
-            <!-- KPIs -->
-            <div class="stat-grid sg4" style="margin-bottom:14px">
-              <div class="scard g"><div class="sl">📥 Entradas</div><div class="sv g" id="an-entradas">—</div></div>
-              <div class="scard b"><div class="sl">📤 Salidas/Ajustes</div><div class="sv b" id="an-salidas">—</div></div>
-              <div class="scard" style="border-color:var(--red)"><div class="sl">⚠️ Discrepancias</div><div class="sv" id="an-disc" style="color:var(--red)">—</div></div>
-              <div class="scard" style="border-color:var(--red)"><div class="sl">💸 Pérdida Estimada</div><div class="sv" id="an-perdida" style="color:var(--red)">—</div></div>
-            </div>
-
-            <!-- Gráficas split -->
-            <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px">
-              <!-- Por Categoría -->
-              <div class="card" style="flex:1;min-width:280px">
-                <div class="card-title">📦 Por Categoría</div>
-                <div id="an-por-cat"></div>
-              </div>
-              <!-- Por Línea -->
-              <div class="card" style="flex:1;min-width:280px">
-                <div class="card-title">👥 Por Línea</div>
-                <div id="an-por-lin"></div>
-              </div>
-            </div>
-
-            <!-- Por usuario + Top estilos -->
-            <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px">
-              <div class="card" style="flex:1;min-width:280px">
-                <div class="card-title">👤 Actividad por Usuario</div>
-                <div id="an-por-usuario"></div>
-              </div>
-              <div class="card" style="flex:1;min-width:280px">
-                <div class="card-title">🚨 Estilos con Más Discrepancias</div>
-                <div id="an-top-disc"></div>
-              </div>
-            </div>
-
-            <!-- Tendencia semanal -->
-            <div class="card">
-              <div class="card-title">📈 Tendencia Semanal (Entradas vs Salidas)</div>
-              <div id="an-tendencia" style="overflow-x:auto"></div>
-            </div>
-
-          </div><!-- fin bit-vista-analisis -->
-
           <!-- ══ MIGRACIÓN TALLAS ══ -->
           <div class="card" style="margin-top:20px;border:1px solid var(--gold-dim)">
             <div class="card-title" style="color:var(--gold)">🔄 Migración de Tallas: Decimal → Fracción</div>
@@ -3282,7 +3413,58 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
         </div>
 
         <!-- ══════════ IMPORTAR CSV ══════════ -->
-        <div id="page-importar" class="page">
+        <div id="page-temas" class="page">
+  <div class="card">
+    <div class="card-title">🎨 Temas</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Elige cómo se ve el sistema. Se aplica a <strong>todos los módulos</strong> al instante y se guarda en este dispositivo. Disponible para todos los usuarios.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;max-width:820px">
+      <div class="tema-opt" id="tema-opt-a" onclick="aplicarTema('a')">
+  <div style="background:#FAF6F0;padding:12px">
+    <div style="background:#2B2622;height:14px;border-radius:4px;margin-bottom:8px;border-bottom:3px solid #B8935A"></div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <div style="flex:1;background:#FFFFFF;border:1px solid #E7DED2;border-radius:14px;height:54px;padding:8px"><div style="height:6px;width:60%;background:#2B2622;border-radius:3px;margin-bottom:6px"></div><div style="height:6px;width:40%;background:#8A6A3B;border-radius:3px"></div></div>
+      <div style="flex:1;background:#FFFFFF;border:1px solid #E7DED2;border-radius:14px;height:54px;padding:8px"><div style="height:6px;width:50%;background:#2B2622;border-radius:3px;margin-bottom:6px"></div><div style="height:6px;width:70%;background:#8A6A3B;border-radius:3px"></div></div>
+    </div>
+    <div style="background:#B8935A;color:#2B2622;text-align:center;font-size:11px;font-weight:700;padding:7px;border-radius:14px">Cobrar</div>
+  </div>
+  <div style="padding:12px 14px">
+    <div style="font-weight:700;font-size:15px;color:var(--cream);display:flex;justify-content:space-between;align-items:center">A · Boutique elegante<span id="tema-chk-a" style="font-size:12px;color:var(--accent)"></span></div>
+    <div style="font-size:12px;color:var(--muted);margin-top:3px">Claro, crema y dorado (por defecto)</div>
+  </div>
+</div>
+      <div class="tema-opt" id="tema-opt-b" onclick="aplicarTema('b')">
+  <div style="background:#121214;padding:12px">
+    <div style="background:#0C0C0E;height:14px;border-radius:4px;margin-bottom:8px;border-bottom:3px solid #D4AF6A"></div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <div style="flex:1;background:#1C1C20;border:1px solid #2C2C33;border-radius:16px;height:54px;padding:8px"><div style="height:6px;width:60%;background:#F5EFE6;border-radius:3px;margin-bottom:6px"></div><div style="height:6px;width:40%;background:#D4AF6A;border-radius:3px"></div></div>
+      <div style="flex:1;background:#1C1C20;border:1px solid #2C2C33;border-radius:16px;height:54px;padding:8px"><div style="height:6px;width:50%;background:#F5EFE6;border-radius:3px;margin-bottom:6px"></div><div style="height:6px;width:70%;background:#D4AF6A;border-radius:3px"></div></div>
+    </div>
+    <div style="background:#D4AF6A;color:#141416;text-align:center;font-size:11px;font-weight:700;padding:7px;border-radius:16px">Cobrar</div>
+  </div>
+  <div style="padding:12px 14px">
+    <div style="font-weight:700;font-size:15px;color:var(--cream);display:flex;justify-content:space-between;align-items:center">B · Oscuro premium<span id="tema-chk-b" style="font-size:12px;color:var(--accent)"></span></div>
+    <div style="font-size:12px;color:var(--muted);margin-top:3px">Negro cálido con detalles dorados</div>
+  </div>
+</div>
+      <div class="tema-opt" id="tema-opt-c" onclick="aplicarTema('c')">
+  <div style="background:#F4F4F6;padding:12px">
+    <div style="background:#111111;height:14px;border-radius:4px;margin-bottom:8px;border-bottom:3px solid #D92D20"></div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <div style="flex:1;background:#FFFFFF;border:2px solid #111;border-radius:10px;height:54px;padding:8px"><div style="height:6px;width:60%;background:#111111;border-radius:3px;margin-bottom:6px"></div><div style="height:6px;width:40%;background:#B42318;border-radius:3px"></div></div>
+      <div style="flex:1;background:#FFFFFF;border:2px solid #111;border-radius:10px;height:54px;padding:8px"><div style="height:6px;width:50%;background:#111111;border-radius:3px;margin-bottom:6px"></div><div style="height:6px;width:70%;background:#B42318;border-radius:3px"></div></div>
+    </div>
+    <div style="background:#D92D20;color:#FFFFFF;text-align:center;font-size:11px;font-weight:700;padding:7px;border-radius:10px">Cobrar</div>
+  </div>
+  <div style="padding:12px 14px">
+    <div style="font-weight:700;font-size:15px;color:var(--cream);display:flex;justify-content:space-between;align-items:center">C · Sneaker moderno<span id="tema-chk-c" style="font-size:12px;color:var(--accent)"></span></div>
+    <div style="font-size:12px;color:var(--muted);margin-top:3px">Blanco, negro y rojo, estilo urbano</div>
+  </div>
+</div>
+    </div>
+  </div>
+</div>
+
+<div id="page-importar" class="page">
 <div class="mod-nav-bar">
   <button class="mod-back-btn" onclick="toggleGridMenu()">
   <span class="btn-arrow">⌂</span>
@@ -3466,104 +3648,7 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
             </div>
           </div>
 
-          <!-- 🎨 TEMA GLOBAL DEL SISTEMA -->
-          <div class="card" style="margin-top:16px">
-            <div class="card-title">🎨 Tema Global del Sistema</div>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Elige el fondo que se aplica a <strong>todos los módulos</strong> del sistema. Se guarda en este dispositivo.</p>
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:760px">
-
-              <!-- Oscuro -->
-              <div id="tema-global-oscuro" onclick="aplicarTemaGlobal('oscuro')"
-                style="cursor:pointer;border-radius:14px;border:2px solid var(--border);overflow:hidden;
-                  transition:all .2s;box-shadow:0 0 0 2px var(--accent)"
-                onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">
-                <div style="background:#0a0f1e;padding:14px 12px;height:90px;position:relative;overflow:hidden">
-                  <div style="background:#111827;border-radius:6px;padding:6px 8px;margin-bottom:6px">
-                    <div style="height:4px;background:#1a9e5c;border-radius:2px;width:60%"></div>
-                  </div>
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
-                    <div style="background:#111827;border-radius:5px;padding:5px 6px">
-                      <div style="height:3px;background:#374151;border-radius:1px;margin-bottom:3px"></div>
-                      <div style="height:6px;background:#1a9e5c;border-radius:2px;width:70%"></div>
-                    </div>
-                    <div style="background:#111827;border-radius:5px;padding:5px 6px">
-                      <div style="height:3px;background:#374151;border-radius:1px;margin-bottom:3px"></div>
-                      <div style="height:6px;background:#f59e0b;border-radius:2px;width:80%"></div>
-                    </div>
-                  </div>
-                  <div style="position:absolute;bottom:8px;right:8px;font-size:18px">🌙</div>
-                </div>
-                <div style="background:#111;padding:8px 12px;display:flex;align-items:center;justify-content:space-between">
-                  <div>
-                    <div style="font-size:12px;font-weight:800;color:#e2e8f0">Modo Oscuro</div>
-                    <div style="font-size:10px;color:#64748b">Azul marino profundo</div>
-                  </div>
-                  <span id="tema-global-oscuro-check" style="font-size:18px">✅</span>
-                </div>
-              </div>
-
-              <!-- Crema -->
-              <div id="tema-global-crema" onclick="aplicarTemaGlobal('crema')"
-                style="cursor:pointer;border-radius:14px;border:2px solid var(--border);overflow:hidden;
-                  transition:all .2s"
-                onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">
-                <div style="background:#faf6f0;padding:14px 12px;height:90px;position:relative;overflow:hidden">
-                  <div style="background:#fff;border-radius:6px;padding:6px 8px;margin-bottom:6px;border:1px solid #e0d0ba">
-                    <div style="height:4px;background:#1a9e5c;border-radius:2px;width:60%"></div>
-                  </div>
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
-                    <div style="background:#fff;border-radius:5px;padding:5px 6px;border:1px solid #e0d0ba">
-                      <div style="height:3px;background:#e0d0ba;border-radius:1px;margin-bottom:3px"></div>
-                      <div style="height:6px;background:#1a9e5c;border-radius:2px;width:70%"></div>
-                    </div>
-                    <div style="background:#fff;border-radius:5px;padding:5px 6px;border:1px solid #e0d0ba">
-                      <div style="height:3px;background:#e0d0ba;border-radius:1px;margin-bottom:3px"></div>
-                      <div style="height:6px;background:#d97706;border-radius:2px;width:80%"></div>
-                    </div>
-                  </div>
-                  <div style="position:absolute;bottom:8px;right:8px;font-size:18px">☀️</div>
-                </div>
-                <div style="background:#f5ede0;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #e0d0ba">
-                  <div>
-                    <div style="font-size:12px;font-weight:800;color:#1e293b">Modo Crema</div>
-                    <div style="font-size:10px;color:#64748b">Fondo cálido claro</div>
-                  </div>
-                  <span id="tema-global-crema-check" style="font-size:18px;opacity:.2">✅</span>
-                </div>
-              </div>
-
-              <!-- Lavanda — para la vendedora -->
-              <div id="tema-global-lavanda" onclick="aplicarTemaGlobal('lavanda')"
-                style="cursor:pointer;border-radius:14px;border:2px solid var(--border);overflow:hidden;
-                  transition:all .2s"
-                onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">
-                <div style="background:#ededf5;padding:14px 12px;height:90px;position:relative;overflow:hidden">
-                  <div style="background:#f8f7fd;border-radius:6px;padding:6px 8px;margin-bottom:6px;border:1px solid #d4d2e8">
-                    <div style="height:4px;background:#6366f1;border-radius:2px;width:60%"></div>
-                  </div>
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
-                    <div style="background:#f8f7fd;border-radius:5px;padding:5px 6px;border:1px solid #d4d2e8">
-                      <div style="height:3px;background:#d4d2e8;border-radius:1px;margin-bottom:3px"></div>
-                      <div style="height:6px;background:#6366f1;border-radius:2px;width:70%"></div>
-                    </div>
-                    <div style="background:#f8f7fd;border-radius:5px;padding:5px 6px;border:1px solid #d4d2e8">
-                      <div style="height:3px;background:#d4d2e8;border-radius:1px;margin-bottom:3px"></div>
-                      <div style="height:6px;background:#f59e0b;border-radius:2px;width:80%"></div>
-                    </div>
-                  </div>
-                  <div style="position:absolute;bottom:8px;right:8px;font-size:18px">💜</div>
-                </div>
-                <div style="background:#e6e5f2;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #d4d2e8">
-                  <div>
-                    <div style="font-size:12px;font-weight:800;color:#2d2b40">Modo Lavanda</div>
-                    <div style="font-size:10px;color:#6b6980">Gris pastel suave</div>
-                  </div>
-                  <span id="tema-global-lavanda-check" style="font-size:18px;opacity:.2">✅</span>
-                </div>
-              </div>
-
-            </div>
-          </div>
+          
 
           <!-- 🎨 Selector de Tema — Módulo Cobrar Venta -->
           <div class="card" style="margin-top:16px">
@@ -3913,7 +3998,7 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
   <div style="flex:1"></div>
   <div style="position:relative">
     <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none">🔍</span>
-    <input type="text" id="lav-q" placeholder="Buscar cliente o folio…" oninput="renderOrdenesLavado()" style="padding-left:32px;width:200px">
+    <input type="text" id="lav-q" placeholder="Buscar cliente o folio…" oninput="_deb(renderOrdenesLavado)" style="padding-left:32px;width:200px">
   </div>
 </div>
 <!-- Tabla de órdenes -->
@@ -4036,7 +4121,7 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
 <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center">
   <div class="search-wrap" style="flex:1;min-width:200px">
     <span class="search-ico">🔍</span>
-    <input type="text" id="ago-q" placeholder="Buscar SKU, descripción…" oninput="renderAgotados()">
+    <input type="text" id="ago-q" placeholder="Buscar SKU, descripción…" oninput="_deb(renderAgotados)">
   </div>
   <select id="ago-badge" onchange="renderAgotados()" style="padding:5px 10px;font-size:12px;width:180px">
     <option value="">Todos los badges</option>
@@ -4077,7 +4162,7 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">
               <div class="search-wrap" style="flex:2;min-width:180px">
                 <span class="search-ico">🔍</span>
-                <input type="text" id="hc-q" placeholder="Buscar artículo, código, usuario…" oninput="renderHistorialCambios()">
+                <input type="text" id="hc-q" placeholder="Buscar artículo, código, usuario…" oninput="_deb(renderHistorialCambios)">
               </div>
               <select id="hc-usuario" onchange="renderHistorialCambios()" style="min-width:160px">
                 <option value="">👤 Todos los usuarios</option>
@@ -4089,8 +4174,8 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
                 <option value="entrada">📥 Entrada de mercancía</option>
                 <option value="bitacora">✅ Aprobación bitácora</option>
               </select>
-              <input type="date" id="hc-desde" style="width:145px" oninput="renderHistorialCambios()">
-              <input type="date" id="hc-hasta" style="width:145px" oninput="renderHistorialCambios()">
+              <input type="date" id="hc-desde" style="width:145px" oninput="_deb(renderHistorialCambios)">
+              <input type="date" id="hc-hasta" style="width:145px" oninput="_deb(renderHistorialCambios)">
               <button class="btn btn-ghost btn-sm" onclick="exportarHistorialCambiosExcel()">📊 Excel</button>
             </div>
           </div>
@@ -4531,22 +4616,22 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
         </div>
       </div>
       <div class="fr fr2">
-        <div class="fg"><label>Código de Barras</label><input type="text" id="p-bar" placeholder="7501234…"></div>
-        <div class="fg"><label>SKU / Clave</label><input type="text" id="p-sku" placeholder="DAM-001"></div>
+        <div class="fg"><label>Código de Barras (o SKU) *</label><input type="text" id="p-bar" placeholder="7501234…"></div>
+        <div class="fg"><label>SKU / Clave (o Código) *</label><input type="text" id="p-sku" placeholder="DAM-001"></div>
       </div>
-      <div class="fg"><label>Descripción</label><input type="text" id="p-desc" placeholder="Sandalia tacón cuadrado piel café"></div>
+      <div class="fg"><label>Descripción *</label><input type="text" id="p-desc" placeholder="Sandalia tacón cuadrado piel café"></div>
       <div class="fr fr3">
-        <div class="fg"><label>Categoría</label><select id="p-cat"><option>Dama</option><option>Caballero</option><option>Niño</option><option>Boutique</option></select></div>
-        <div class="fg"><label>Línea</label><select id="p-linea"><option value="">Seleccionar…</option><option>Calzado</option><option>Ropa</option><option>Ropa Interior</option><option>Accesorios</option><option>Bolsos</option><option>Otros</option></select></div>
-        <div class="fg"><label>Temporada</label><select id="p-temporada"><option value="">Seleccionar…</option><option>Primavera/Verano</option><option>Otoño/Invierno</option><option>Todo el Año</option><option>Liquidación</option><option>2024</option><option>2025</option><option>2026</option><option>2027</option></select></div>
+        <div class="fg"><label>Categoría *</label><select id="p-cat"><option>Dama</option><option>Caballero</option><option>Niño</option><option>Boutique</option></select></div>
+        <div class="fg"><label>Línea *</label><select id="p-linea"><option value="">Seleccionar…</option><option>Calzado</option><option>Ropa</option><option>Ropa Interior</option><option>Accesorios</option><option>Bolsos</option><option>Otros</option></select></div>
+        <div class="fg"><label>Temporada *</label><select id="p-temporada"><option value="">Seleccionar…</option><option>Primavera/Verano</option><option>Otoño/Invierno</option><option>Todo el Año</option><option>Liquidación</option><option>2024</option><option>2025</option><option>2026</option><option>2027</option></select></div>
       </div>
       <div class="fr fr3">
-        <div class="fg"><label>Marca</label><select id="p-marca"><option value="">Seleccionar marca…</option></select></div>
-        <div class="fg"><label>Precio de Venta ($)</label><input type="number" id="p-precio" step="0.01" placeholder="0.00"></div>
-        <div class="fg"><label>Color</label><select id="p-color"><option value="">Seleccionar color…</option></select></div>
+        <div class="fg"><label>Marca *</label><div style="display:flex;gap:6px"><select id="p-marca" style="flex:1;min-width:0"><option value="">Seleccionar marca…</option></select><button type="button" class="btn btn-ghost btn-sm" title="Agregar marca nueva" onclick="agregarCatalogoDesdeForm('marcas','p-marca','marca')" style="flex-shrink:0;font-weight:800">＋</button></div></div>
+        <div class="fg"><label>Precio de Venta ($) *</label><input type="number" id="p-precio" step="0.01" placeholder="0.00"></div>
+        <div class="fg"><label>Color *</label><div style="display:flex;gap:6px"><select id="p-color" style="flex:1;min-width:0"><option value="">Seleccionar color…</option></select><button type="button" class="btn btn-ghost btn-sm" title="Agregar color nuevo" onclick="agregarCatalogoDesdeForm('colores','p-color','color')" style="flex-shrink:0;font-weight:800">＋</button></div></div>
       </div>
       <div class="fr fr2">
-        <div class="fg"><label>Sucursal</label><select id="p-suc"><option value="">Cargando…</option></select></div>
+        <div class="fg"><label>Sucursal *</label><select id="p-suc"><option value="">Cargando…</option></select></div>
         <div class="fg" id="p-costo-field"><label>Precio de Costo ($) <span style="color:var(--faint)">(solo Admin/Manager/Supervisor)</span></label><input type="number" id="p-costo" step="0.01" placeholder="0.00"></div>
       </div>
       <div class="fr fr2">
@@ -5220,26 +5305,44 @@ body.tema-lavanda ::-webkit-scrollbar-thumb{background:#b8b5d4!important}
         <input type="password" id="usr-pin-input" placeholder="••••••" style="width:180px;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--s2);color:var(--cream);font-size:14px" onkeydown="if(event.key==='Enter')confirmarPin()">
         <button class="btn btn-accent" onclick="confirmarPin()">→ Entrar</button>
       </div>
-      <div style="margin-top:10px"><button onclick="abrirResetPin()" style="background:none;border:none;color:#a78bfa;font-size:11px;cursor:pointer;text-decoration:underline">¿Olvidaste el PIN de ADMIN?</button></div>
     </div>
-    <div style="margin-top:16px">
+    <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px;align-items:center">
       <button id="usr-cancelar-btn" onclick="cancelarSeleccionUsuario()" style="padding:7px 20px;background:transparent;border:1px solid var(--border);border-radius:7px;color:var(--muted);font-size:12px;cursor:pointer">
         ✕ Cancelar
+      </button>
+      <button onclick="abrirResetPin()" style="background:none;border:none;color:#a78bfa;font-size:11px;cursor:pointer;text-decoration:underline;padding:2px 6px">
+        🔑 ¿Olvidaste tu PIN de ADMIN?
       </button>
     </div>
   </div>
 </div>
 
-<!-- Modal Recuperar PIN de ADMIN -->
-<div class="mo" id="mo-reset-pin">
+<!-- Modal Artículos sin categoría (Dashboard Ventas) -->
+<div class="mo" id="mo-sincat">
+  <div class="md" style="max-width:640px">
+    <div class="mh">
+      <div>🏷️ Artículos sin categoría <span id="sincat-sub" style="font-size:12px;color:var(--muted);font-weight:400"></span></div>
+      <button class="btn-ghost" onclick="closeM('mo-sincat')">✕</button>
+    </div>
+    <div class="mb">
+      <div style="background:rgba(251,191,36,.10);border:1px solid rgba(251,191,36,.35);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--cream);line-height:1.5;margin-bottom:12px">
+        Toca <b>✏️ Editar</b> para asignarle su categoría en Catálogo General. Al guardar, regresas aquí y ese dinero ya cuenta en su categoría correcta.
+      </div>
+      <div id="sincat-lista"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Reset PIN Admin -->
+<div class="mo" id="mo-reset-pin" style="z-index:10000">
   <div class="md" style="max-width:420px">
     <div class="mh">
-      <div class="mt">🔑 Recuperar PIN de ADMIN</div>
-      <button class="xbtn" onclick="closeM('mo-reset-pin')">✕</button>
+      <div>🔑 Recuperar PIN de ADMIN</div>
+      <button class="btn-ghost" onclick="closeM('mo-reset-pin')">✕</button>
     </div>
     <div class="mb" style="display:flex;flex-direction:column;gap:14px">
       <div style="background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.3);border-radius:10px;padding:12px;font-size:12px;color:#c4b5fd;line-height:1.5">
-        Para verificar tu identidad, ingresa la contraseña de tu cuenta Firebase (el correo principal de la app). Luego podrás establecer un nuevo PIN para ADMIN.
+        Para verificar tu identidad, ingresa la contraseña de tu cuenta Firebase (correo principal de la app). Luego podrás establecer un nuevo PIN para ADMIN.
       </div>
       <div class="fg">
         <label style="font-size:12px;color:var(--muted)">Contraseña Firebase (cuenta principal)</label>
@@ -5581,10 +5684,6 @@ function startListeners(){
   push(onSnapshot(col('productos'),snap=>{
     productos=snap.docs.map(d=>({id:d.id,...d.data()}));
     renderInv();renderPOS();renderCatalogo();renderDashboard();
-    // Refrescar liquidaciones si el módulo está visible
-    if(document.getElementById('page-liquidaciones')?.classList.contains('active')){
-      renderLiquidaciones();
-    }
     // Auto-migrar tallas decimales → fracciones en silencio (solo una vez por sesión)
     if(!_migracionEjecutada){
       _migracionEjecutada = true;
@@ -5786,6 +5885,7 @@ function populateProdCatalogSelect(selectId, catalogKey, blankLabel, selectedVal
 }
 
 function abrirModalProducto(id){
+  document.querySelectorAll('#p-cat option[data-ph]').forEach(o=>o.remove());
   editProdId=id||null; photoDataUrl=null;
   document.getElementById('mp-title').textContent=id?'Editar Producto':'Nuevo Producto';
   document.getElementById('photo-preview').style.display='none';
@@ -5891,7 +5991,45 @@ function getStockVals(){
   return r;
 }
 
+function _validarProducto(){
+  const v=id=>(document.getElementById(id)?.value||'').trim();
+  const falta=(id,msg)=>{ toast(msg,'err'); const e=document.getElementById(id); if(e){ try{e.scrollIntoView({block:'center',behavior:'smooth'});e.focus();}catch(_){} e.style.outline='2px solid var(--red)'; setTimeout(()=>{e.style.outline='';},2500);} return false; };
+  if(!v('p-desc')) return falta('p-desc','Falta la descripción');
+  if(!v('p-bar') && !v('p-sku')) return falta('p-bar','Captura el código de barras o el SKU');
+  if(!v('p-cat')) return falta('p-cat','Elige la categoría');
+  if(!v('p-linea')) return falta('p-linea','Elige la línea');
+  if(!v('p-temporada')) return falta('p-temporada','Elige la temporada');
+  if(!v('p-marca')) return falta('p-marca','Elige la marca (o agrégala con ＋)');
+  if(!v('p-color')) return falta('p-color','Elige el color (o agrégalo con ＋)');
+  const pr=parseFloat(document.getElementById('p-precio')?.value);
+  if(isNaN(pr)||pr<=0) return falta('p-precio','Captura el precio de venta');
+  if(!v('p-suc')) return falta('p-suc','Selecciona la sucursal');
+  const loc=document.getElementById('p-locacion');
+  if(loc && loc.options.length>1 && !loc.value) return falta('p-locacion','Elige la locación');
+  if(!document.querySelectorAll('#p-tallas-sel .tb.on').length) return falta('p-tallas-sel','Selecciona al menos una talla');
+  const ex = editProdId ? productos.find(x=>x.id===editProdId) : null;
+  if(!photoDataUrl && !(ex&&ex.foto)) return falta('photo-input','Falta la foto del producto');
+  return true;
+}
+async function agregarCatalogoDesdeForm(key,selId,etiqueta){
+  let val=prompt('Nueva '+etiqueta+':');
+  if(!val||!val.trim()) return;
+  val=val.trim().toUpperCase();
+  if(!catalogosData[key]) catalogosData[key]=[...(CFG_DEFAULTS[key]||[])];
+  const ya=catalogosData[key].find(x=>String(x).trim().toUpperCase()===val);
+  if(!ya) catalogosData[key].push(val);
+  const final=ya||val;
+  try{
+    if(!ya) await window._fb.setDoc(docRef('config','catalogos'),catalogosData,{merge:true});
+    updateProductoSelects();
+    const el=document.getElementById(selId);
+    if(el){ if(![...el.options].some(o=>o.value===final||o.text===final)){ const o=document.createElement('option'); o.textContent=final; el.appendChild(o);} el.value=final; }
+    toast((ya?'Ya existía: ':'Agregado: ')+final+' ✓');
+  }catch(e){ toast('Error: '+e.message,'err'); }
+}
 async function saveProducto(){
+  if(!_validarProducto()) return;
+  if(!document.getElementById('p-cat').value){ toast('Elige una categoría para el producto','err'); return; }
   const desc=document.getElementById('p-desc').value.trim();
   const precio=parseFloat(document.getElementById('p-precio').value);
   if(!desc){toast('Falta descripción','err');return;}
@@ -6098,6 +6236,8 @@ async function saveProducto(){
     renderCatalogo();
     renderInv();
     renderPOS();
+    // Si venía del Dashboard (artículos sin categoría), regresar a la lista
+    if(savedId && window._dvVolverSinCat===savedId){ window._dvVolverSinCat=null; _volverASinCategoria(); }
   }catch(e){
     const msg=e.message||String(e);
     toast('Error al guardar: '+msg,'err');
@@ -6188,7 +6328,7 @@ function renderInv(){
   const mostrar=document.getElementById('inv-mostrar')?.value||'todos';
 
   let lista=productos.filter(p=>{
-    const mq=!q||(p.desc||'').toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q)||(p.barcode||'').toLowerCase().includes(q)||(p.color||'').toLowerCase().includes(q)||(p.marca||'').toLowerCase().includes(q);
+    const mq=!q||(p.desc||'').toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q)||(p.barcode||'').includes(q)||(p.color||'').toLowerCase().includes(q)||(p.marca||'').toLowerCase().includes(q);
     const mc=!cat||p.cat===cat;
     const ml=!linea||p.linea===linea;
     const mloc = !loc
@@ -6281,11 +6421,20 @@ function renderInv(){
   }
   document.getElementById('inv-empty').style.display=agrupados.length?'none':'block';
 
+  const _lim = window._invLimit||150;
+  const _vis = agrupados.length>_lim ? agrupados.slice(0,_lim) : agrupados;
   if(invVista==='matriz'){
-    renderInvMatriz(agrupados);
+    renderInvMatriz(_vis);
   } else {
-    renderInvLista(agrupados);
+    renderInvLista(_vis);
   }
+  _pintarMas('inv-more','inv-empty',agrupados.length,_vis.length,'_invLimit',renderInv);
+}
+function _pintarMas(id,afterId,total,shown,limVar,fn){
+  let el=document.getElementById(id);
+  if(!el){ const ref=document.getElementById(afterId); if(!ref) return; el=document.createElement('div'); el.id=id; el.style.cssText='text-align:center;padding:14px'; ref.parentNode.insertBefore(el,ref.nextSibling); }
+  if(total<=shown){ el.innerHTML=''; return; }
+  el.innerHTML='<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Mostrando '+shown+' de '+total+'</div><button class="btn btn-ghost" onclick="window.'+limVar+'=(window.'+limVar+'||150)+200;'+fn.name+'()">⬇️ Mostrar 200 más</button>';
 }
 
 function renderInvMatriz(agrupados){
@@ -6329,7 +6478,7 @@ function renderInvMatriz(agrupados){
       : tot===0 ? 'opacity:.5' : tot<=3 ? 'background:rgba(240,180,41,.06)' : '';
     
     return`<tr style="${rowColor}">
-      <td><div class="thumb" style="width:32px;height:32px;font-size:16px">${p.foto?`<img src="${p.foto}" alt="">`:'👟'}</div></td>
+      <td><div class="thumb" style="width:32px;height:32px;font-size:16px">${p.foto?`<img loading="lazy" decoding="async" src="${p.foto}" alt="">`:'👟'}</div></td>
       <td><div class="mono" style="color:var(--cream);font-weight:600">${p.barcode||p.sku||'—'}</div></td>
       <td><div style="font-weight:500;color:var(--cream);font-size:12px;line-height:1.3">${p.desc}${p.esLiquidacion?' <span class=\"badge b-red\" style=\"font-size:9px\">🏷️LIQ</span>':''}</div><div style="font-size:10px;color:var(--muted)">${p.marca||''}</div></td>
       <td style="font-size:12px;color:var(--muted)">${p.color||'—'}</td>
@@ -6428,7 +6577,7 @@ function renderInvLista(agrupadosPorSuc){
     const codigoSecundario = (p.barcode&&p.barcode!=='—'&&p.sku&&p.sku!==p.barcode)?p.sku:'';
 
     return`<tr>
-      <td style="padding:6px 8px"><div class="thumb" style="width:72px;height:72px;font-size:30px;border-radius:10px">${p.foto?`<img src="${p.foto}" alt="">`:p.desc?.charAt(0)||'?'}</div></td>
+      <td style="padding:6px 8px"><div class="thumb" style="width:72px;height:72px;font-size:30px;border-radius:10px">${p.foto?`<img loading="lazy" decoding="async" src="${p.foto}" alt="">`:p.desc?.charAt(0)||'?'}</div></td>
       <td><div class="mono" style="font-size:18px;font-weight:900;color:var(--gold);line-height:1.1">${codigoPrincipal}</div>${codigoSecundario?`<div style="font-size:10px;color:var(--faint)">${codigoSecundario}</div>`:''}</td>
       <td style="min-width:160px"><div style="font-weight:600;font-size:14px">${p.desc}${p.esLiquidacion?' <span class="badge b-red" style="font-size:9px">🏷️LIQ</span>':''}</div><div style="font-size:12px;color:var(--muted)">${p.marca||''}</div></td>
       <td><span class="badge b-accent">${p.cat}</span></td>
@@ -6639,7 +6788,7 @@ function renderCatalogo(){
     const tot = totTienda + totBodega;
     const suc=sucursales.find(s=>s.id===p.sucursalId);
     return`<div class="prod-card">
-      <div class="prod-img" onclick="abrirModalProducto('${p.id}')">${p.foto?`<img src="${p.foto}" alt="${p.desc}">`:'👟'}</div>
+      <div class="prod-img" onclick="abrirModalProducto('${p.id}')">${p.foto?`<img loading="lazy" decoding="async" src="${p.foto}" alt="${p.desc}">`:'👟'}</div>
       <div class="prod-info">
         <div style="font-size:10px;color:var(--muted);font-family:var(--mono)">${p.sku||p.barcode||'—'}</div>
         <div style="font-size:13px;font-weight:600;color:var(--cream);margin:3px 0;line-height:1.3">${p.desc}</div>
@@ -6673,8 +6822,8 @@ function renderPOS(){
     // Excluir artículos de bodega
     const sucP=sucursales.find(s=>s.id===p.sucursalId);
     if(sucP?.tipo==='bodega')return false;
-    const bcTallaMatch=!q||Object.values(p.barcodeTallas||{}).some(bc=>(bc||'').toLowerCase().includes(q));
-    const mq=!q||(p.desc||'').toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q)||(p.barcode||'').toLowerCase().includes(q)||bcTallaMatch;
+    const bcTallaMatch=!q||Object.values(p.barcodeTallas||{}).some(bc=>(bc||'').includes(q));
+    const mq=!q||(p.desc||'').toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q)||(p.barcode||'').includes(q)||bcTallaMatch;
     const ms=!sid||p.sucursalId===sid;
     return mq&&ms;
   });
@@ -6684,7 +6833,7 @@ function renderPOS(){
     const tot=sumS(p.stock);
     const suc=sucursales.find(s=>s.id===p.sucursalId);
     return`<div class="prod-card" onclick="openAddCart('${p.id}')">
-      <div class="prod-img" style="aspect-ratio:1;height:auto;min-height:120px">${p.foto?`<img src="${p.foto}" alt="${p.desc}" style="width:100%;height:100%;object-fit:cover">`:`<span style="font-size:36px">👟</span>`}</div>
+      <div class="prod-img" style="aspect-ratio:1;height:auto;min-height:120px">${p.foto?`<img loading="lazy" decoding="async" src="${p.foto}" alt="${p.desc}" style="width:100%;height:100%;object-fit:cover">`:`<span style="font-size:36px">👟</span>`}</div>
       <div class="prod-info">
         <div style="font-size:15px;font-weight:900;color:var(--gold);font-family:var(--mono);
           margin-bottom:3px;letter-spacing:.5px">${p.sku||p.barcode||'—'}</div>
@@ -6716,7 +6865,7 @@ function openAddCart(id){
       <div style="width:160px;height:160px;border-radius:16px;overflow:hidden;background:var(--s2);
         display:flex;align-items:center;justify-content:center;font-size:56px;flex-shrink:0;
         border:2px solid var(--border2)">
-        ${p.foto?`<img src="${p.foto}" style="width:100%;height:100%;object-fit:cover">`:'👟'}
+        ${p.foto?`<img loading="lazy" decoding="async" src="${p.foto}" style="width:100%;height:100%;object-fit:cover">`:'👟'}
       </div>
       <div style="flex:1;min-width:0;padding-top:4px">
         <div style="font-size:28px;font-weight:900;color:var(--gold);letter-spacing:1px;font-family:var(--mono);margin-bottom:6px">${p.barcode||p.sku||'—'}</div>
@@ -6838,54 +6987,29 @@ function calcCart(){
 // ══════════════════ TRANSFERENCIAS ══════════════════
 let trProdSel=null;
 function searchTransferProd(){
-  const q=(document.getElementById('tr-prod-q')?.value||'').toLowerCase().trim();
+  const q=(document.getElementById('tr-prod-q')?.value||'').toLowerCase();
   const res=document.getElementById('tr-prod-res');
-  if(!res) return;
-  if(q.length<1){res.innerHTML='';return;}
-
-  // Buscar en TODOS los productos sin importar sucursal
-  // Agrupar por código para mostrar una sola entrada por artículo
-  const grupos = new Map(); // key → { totalStock, prods[] }
+  if(!q){res.innerHTML='';return;}
+  // ── BUG FIX 1: excluir duplicados por código; mostrar todas las sucursales (tienda y bodega)
+  // pero deduplicar para que el usuario elija el producto, no la sucursal
+  const seen = new Map();
   productos.forEach(p=>{
-    const mq = (p.desc||'').toLowerCase().includes(q)
-      || (p.sku||'').toLowerCase().includes(q)
-      || (p.barcode||'').toLowerCase().includes(q);
+    const mq=(p.desc||'').toLowerCase().includes(q)||(p.sku||'').includes(q)||(p.barcode||'').includes(q);
     if(!mq) return;
-    if(p.esLiquidacion) return;
-    const codigoKey = (p.barcode||p.sku||'').trim();
-    const key = codigoKey ? codigoKey.toLowerCase() : (p.desc||'').toLowerCase().substring(0,30);
+    const key = (p.barcode||p.sku||p.desc||p.id).trim().toLowerCase();
+    const prev = seen.get(key);
     const stockP = Object.values(p.stock||{}).reduce((a,b)=>a+(isNaN(Number(b))?0:Number(b)),0);
-    if(!grupos.has(key)){
-      grupos.set(key, { totalStock: stockP, prods: [{ p, s: stockP }] });
-    } else {
-      const g = grupos.get(key);
-      g.prods.push({ p, s: stockP });
-      g.totalStock += stockP;
-    }
+    const stockPrev = prev ? Object.values(prev.stock||{}).reduce((a,b)=>a+(isNaN(Number(b))?0:Number(b)),0) : -1;
+    // Preferir el que tenga más stock (normalmentela tienda)
+    if(!prev || stockP > stockPrev) seen.set(key, p);
   });
-
-  const lista = [...grupos.values()].sort((a,b)=>b.totalStock-a.totalStock).slice(0,8);
-  if(!lista.length){
-    res.innerHTML='<div style="padding:8px 10px;color:var(--muted);font-size:12px">Sin resultados — verifica el código o nombre del artículo</div>';
-    return;
-  }
-  res.innerHTML = lista.map(g=>{
-    const p = g.prods.find(x=>x.s>0)?.p || g.prods[0].p; // preferir el que tenga stock
-    const suc = sucursales.find(s=>s.id===p.sucursalId);
-    const codigo = p.barcode||p.sku||'—';
-    const sucInfos = g.prods.map(({p:pr,s})=>{
-      const sn=sucursales.find(x=>x.id===pr.sucursalId)?.nombre||'—';
-      return `<span style="color:${s>0?'var(--green)':'var(--muted)'};font-size:10px">${sn}: ${s}pz</span>`;
-    }).join('  ');
-    return`<div onclick="selTransferProd('${p.id}')"
-      style="padding:9px 12px;background:var(--s2);border:1px solid var(--border);border-radius:8px;cursor:pointer;margin-bottom:4px;transition:background .15s"
-      onmouseover="this.style.background='var(--s3)'" onmouseout="this.style.background='var(--s2)'">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <b style="color:var(--cream)">${p.desc}</b>
-        <span class="badge ${g.totalStock>0?'b-green':'b-red'}">${g.totalStock} pzas</span>
-      </div>
-      <div style="font-size:11px;color:var(--gold);font-weight:700;margin-top:2px">${codigo}</div>
-      <div style="margin-top:4px;display:flex;gap:10px">${sucInfos}</div>
+  const lista = [...seen.values()].slice(0,5);
+  res.innerHTML=lista.map(p=>{
+    const suc=sucursales.find(s=>s.id===p.sucursalId);
+    const tot=Object.values(p.stock||{}).reduce((a,b)=>a+(isNaN(Number(b))?0:Number(b)),0);
+    return`<div onclick="selTransferProd('${p.id}')" style="padding:8px 10px;background:var(--s2);border:1px solid var(--border);border-radius:7px;cursor:pointer;margin-bottom:4px;font-size:13px;transition:background .15s" onmouseover="this.style.background='var(--s3)'" onmouseout="this.style.background='var(--s2)'">
+      <b>${p.desc}</b> <span style="color:var(--muted)">${p.sku||p.barcode||''} · ${p.cat}</span>
+      <span class="badge ${tot>0?'b-green':'b-red'}" style="float:right">${tot} pzas · ${suc?.nombre||'—'}</span>
     </div>`;
   }).join('');
 }
@@ -7328,7 +7452,7 @@ function calcReportes(){
     <div class="chart-bar-wrap">${rotation.slice(0,8).map(p=>{
       const stock=Object.values(p.stock||{}).reduce((a,b)=>a+b,0);
       return`<div class="bar-item">
-        <div class="thumb">${p.foto?`<img src="${p.foto}">`:'👟'}</div>
+        <div class="thumb">${p.foto?`<img loading="lazy" decoding="async" src="${p.foto}">`:'👟'}</div>
         <div class="bar-label" style="width:130px" title="${p.desc}">${p.desc}</div>
         <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,(p.ratio*100)).toFixed(1)}%;background:var(--red)"></div></div>
         <div class="bar-val" style="color:var(--red)">${stock} en stock</div>
@@ -7671,7 +7795,7 @@ function renderDashboard(){
     const suc=sucursales.find(s=>s.id===p.sucursalId);
     return`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)">
       <div class="flex-row" style="gap:8px">
-        <div class="thumb">${p.foto?`<img src="${p.foto}">`:'👟'}</div>
+        <div class="thumb">${p.foto?`<img loading="lazy" decoding="async" src="${p.foto}">`:'👟'}</div>
         <div>
           <div style="font-size:13px;color:var(--cream)">${p.desc}</div>
           <div style="font-size:11px;color:var(--muted)">${suc?.nombre||'—'}</div>
@@ -7858,7 +7982,7 @@ function buscarEtiq(){
   // Solo productos de tienda (excluir bodega)
   const tiendasIds = new Set(sucursales.filter(s=>s.tipo!=='bodega').map(s=>s.id));
   const lista=productos.filter(p=>{
-    const matchQ=(p.desc||'').toLowerCase().includes(q)||(p.barcode||'').toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q);
+    const matchQ=(p.desc||'').toLowerCase().includes(q)||(p.barcode||'').includes(q)||(p.sku||'').toLowerCase().includes(q);
     if(!matchQ) return false;
     // Excluir productos de bodega
     const suc=sucursales.find(s=>s.id===p.sucursalId);
@@ -8228,6 +8352,74 @@ function exportarTablaSemanalPDF(){
   </body></html>`);
   win.document.close();
   setTimeout(()=>win.print(),500);
+}
+
+// ══════════════════ DESCARGAR TABLA SEMANAL EN PDF (descarga directa) ══════════════════
+function _cargarScriptPDF(src){
+  return new Promise((res,rej)=>{
+    const sc=document.createElement('script'); sc.src=src; sc.onload=res;
+    sc.onerror=()=>rej(new Error('No se pudo cargar '+src)); document.head.appendChild(sc);
+  });
+}
+async function descargarTablaSemanalPDF(){
+  if(descargarTablaSemanalPDF._busy) return;
+  const tabla = document.getElementById('h-semana-tabla');
+  if(!tabla || !tabla.querySelector('tbody tr')){ toast('Sin tabla para exportar','err'); return; }
+  descargarTablaSemanalPDF._busy = true;
+  const btn = document.getElementById('btn-pdf-tabla-sem');
+  const btnTxt = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = '⏳ Generando PDF…'; }
+  let host = null;
+  try{
+    if(!window.html2canvas) await _cargarScriptPDF('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    if(!(window.jspdf && window.jspdf.jsPDF)) await _cargarScriptPDF('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+
+    const desde = document.getElementById('h-desde')?.value||'';
+    const hasta = document.getElementById('h-hasta')?.value||hoy();
+    const periodoLabel = desde&&hasta ? desde.split('-').reverse().join('/')+' – '+hasta.split('-').reverse().join('/') : 'Período actual';
+    const totalLabel = document.getElementById('h-total')?.textContent||'';
+
+    const clone = tabla.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.style.width = '100%';
+
+    host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-10000px;top:0;width:1000px;background:#fff;padding:20px;color:#000;font-family:Arial,sans-serif';
+    host.innerHTML = '<div style="font-size:18px;font-weight:900;color:#000;margin-bottom:2px">Zapatería JABED — Resumen Semanal de Ventas</div>'
+      + '<div style="font-size:12px;color:#444;margin-bottom:10px">Período: '+periodoLabel+(totalLabel?' &nbsp;·&nbsp; '+totalLabel:'')+'</div>';
+    host.appendChild(clone);
+    document.body.appendChild(host);
+
+    const canvas = await window.html2canvas(host,{scale:2,backgroundColor:'#ffffff',useCORS:true});
+    host.remove(); host = null;
+
+    const {jsPDF} = window.jspdf;
+    const pdf = new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+    const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), m = 8;
+    const w = pw - m*2;
+    const mmPorPx = w / canvas.width;
+    const pagePx = Math.floor((ph - m*2) / mmPorPx);   // alto de página en px del canvas
+    let y = 0, primera = true;
+    while(y < canvas.height){
+      const hPx = Math.min(pagePx, canvas.height - y);
+      const part = document.createElement('canvas');
+      part.width = canvas.width; part.height = hPx;
+      part.getContext('2d').drawImage(canvas,0,y,canvas.width,hPx,0,0,canvas.width,hPx);
+      if(!primera) pdf.addPage();
+      pdf.addImage(part.toDataURL('image/jpeg',0.95),'JPEG',m,m,w,hPx*mmPorPx);
+      primera = false; y += hPx;
+    }
+    pdf.save('Tabla_Semanal_'+(desde||hoy())+(hasta&&hasta!==desde?'_a_'+hasta:'')+'.pdf');
+    toast('PDF descargado ✓');
+  }catch(e){
+    console.error('PDF tabla semanal:',e);
+    toast('No se pudo generar el PDF directo; abriendo vista de impresión…','err');
+    try{ exportarTablaSemanalPDF(); }catch(_){}
+  }finally{
+    if(host) host.remove();
+    descargarTablaSemanalPDF._busy = false;
+    if(btn){ btn.disabled = false; btn.textContent = btnTxt; }
+  }
 }
 
 function exportarHistorialExcel(){
@@ -10552,7 +10744,7 @@ function buscarProdSalida(){
   if(!q){res.innerHTML='';return;}
   // Filtrar por sucursal seleccionada y que tengan stock > 0
   let lista=productos.filter(p=>{
-    const matchQ=(p.desc||'').toLowerCase().includes(q)||(p.barcode||'').toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q);
+    const matchQ=(p.desc||'').toLowerCase().includes(q)||(p.barcode||'').includes(q)||(p.sku||'').toLowerCase().includes(q);
     const matchSuc=!sucId||p.sucursalId===sucId;
     const tieneStock=Object.values(p.stock||{}).some(v=>(v||0)>0);
     return matchQ&&matchSuc&&tieneStock;
@@ -10560,7 +10752,7 @@ function buscarProdSalida(){
   // Si no hay resultados con stock, mostrar igual pero indicándolo
   if(!lista.length){
     lista=productos.filter(p=>{
-      const matchQ=(p.desc||'').toLowerCase().includes(q)||(p.barcode||'').toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q);
+      const matchQ=(p.desc||'').toLowerCase().includes(q)||(p.barcode||'').includes(q)||(p.sku||'').toLowerCase().includes(q);
       const matchSuc=!sucId||p.sucursalId===sucId;
       return matchQ&&matchSuc;
     }).slice(0,8);
@@ -10954,7 +11146,7 @@ function renderHist(){
     if(tabla) tabla.querySelector('thead').innerHTML=`<tr>
       <th style="${p};${b};background:#e5e7eb;font-size:10px;color:#6b7280;font-weight:700;width:92px">${tituloSemana}</th>
       ${DIAS_LABEL.map(dl=>`<th style="${p};${b};background:#f3f4f6;color:#374151;font-size:10px;font-weight:700;text-align:right;width:60px">${dl}</th>`).join('')}
-      <th style="${p};${b};background:#1e293b;color:#fbbf24;font-size:10px;font-weight:800;text-align:right;width:72px">TOTAL</th>
+      <th style="${p};${b};background:#fff;color:#000;font-size:10px;font-weight:900;text-align:right;width:72px">TOTAL</th>
     </tr>`;
 
     const fmtC=(n,estado)=>{
@@ -10962,7 +11154,7 @@ function renderHist(){
       if(estado==='futuro') return `<span style="color:#e5e7eb">—</span>`;
       if(estado==='oculto') return `<span style="color:#d1d5db;font-size:9px">—</span>`;
       if(n===0) return `<span style="color:#9ca3af">0</span>`;
-      return `<b style="color:#111">${fmt(n)}</b>`;
+      return `<b style="color:#000">${fmt(n)}</b>`;
     };
 
     const totGlobal={ef:0,tar:0,tot:0};
@@ -10985,7 +11177,7 @@ function renderHist(){
         : sem.lunes.slice(8)+'/'+sem.lunes.slice(5,7);
 
       const buildRow=(label,bg,key)=>`<tr>
-        <td style="${p};${b};background:${bg};color:#fff;font-size:10px;font-weight:800;white-space:nowrap">${label}</td>
+        <td style="${p};${b};background:${key==='tot'?'#fff':bg};color:${key==='tot'?'#000':'#fff'};font-size:10px;font-weight:800;white-space:nowrap">${label}</td>
         ${sem.dias.map(f=>{
           const dt = byFechaTabla[f]||{ef:0,tar:0,tot:0};
           const val = dt[key]||0;
@@ -10993,12 +11185,12 @@ function renderHist(){
           const esFuturo = f>hoyStr;
           // En single-day: días fuera del filtro pero dentro de la semana se muestran en gris
           const esFiltro = f>=(desde||'') && f<=hastaLimite;
-          const bg2 = esHoy?'#fef9c3':(!esFuturo&&val>0)?'#fff':!esFuturo?'#f8fafc':'#f9fafb';
+          const bg2 = key==='tot'?'#fff':esHoy?'#fef9c3':(!esFuturo&&val>0)?'#fff':!esFuturo?'#f8fafc':'#f9fafb';
           const borde = esHoy?'border:2px solid #fbbf24':'';
           let estado = esFuturo?'futuro':(esSingleDay&&!esFiltro&&val===0)?'oculto':'pasado';
           return `<td style="${p};${b};${borde};background:${bg2};text-align:right;font-size:11px">${fmtC(val,estado)}</td>`;
         }).join('')}
-        <td style="${p};${b};background:#1e293b;color:#fbbf24;font-weight:800;font-size:11px;text-align:right">${fmt(semSum[key])}</td>
+        <td style="${p};${b};background:#fff;color:#000;font-weight:900;font-size:11px;text-align:right">${fmt(semSum[key])}</td>
       </tr>`;
 
       return `
@@ -11028,12 +11220,13 @@ function renderHist(){
 
     const autosumaStyle = `${p};${b};text-align:right;font-size:11px;font-weight:800;font-family:var(--mono)`;
     const buildAutosumaRow=(label,bg,cols)=>`<tr>
-      <td style="${p};${b};background:${bg};color:#fff;font-size:10px;font-weight:800;white-space:nowrap">${label}</td>
-      ${cols.map(v=>`<td style="${autosumaStyle};background:${v>0?'#f0fdf4':'#f8fafc'};color:${v>0?'#166534':'#9ca3af'}">${v>0?fmt(v):'—'}</td>`).join('')}
-      <td style="${p};${b};background:#0f172a;color:#fbbf24;font-weight:900;font-size:12px;text-align:right;font-family:var(--mono)">${fmt(cols.reduce((a,c)=>a+c,0))}</td>
+      <td style="${p};${b};background:${label==='TOTAL'?'#fff':bg};color:${label==='TOTAL'?'#000':'#fff'};font-size:10px;font-weight:800;white-space:nowrap">${label}</td>
+      ${cols.map(v=>`<td style="${autosumaStyle};background:#fff;color:${v>0?'#000':'#9ca3af'}">${v>0?fmt(v):'—'}</td>`).join('')}
+      <td style="${p};${b};background:#fff;color:#000;font-weight:900;font-size:12px;text-align:right;font-family:var(--mono)">${fmt(cols.reduce((a,c)=>a+c,0))}</td>
     </tr>`;
 
-    const autosumaRows = `
+    // Con una sola semana la autosuma repite exactamente la misma tabla → solo se muestra con 2+ semanas
+    const autosumaRows = semanas.length<2 ? '' : `
       <tr><td colspan="9" style="padding:2px 6px;background:#334155;color:#e2e8f0;font-size:10px;font-weight:700;border:1px solid #d1d5db;letter-spacing:.5px">
         ∑ TOTAL POR DÍA
       </td></tr>
@@ -11042,8 +11235,8 @@ function renderHist(){
       ${buildAutosumaRow('TOTAL',   '#92400e',colTot)}`;
 
     const grandTotalRow=`<tr>
-      <td colspan="8" style="${p};${b};background:#0f172a;color:#fbbf24;font-size:11px;font-weight:800;text-align:right">TOTAL DEL PERÍODO</td>
-      <td style="${p};${b};background:#0f172a;color:#fbbf24;font-size:13px;font-weight:900;text-align:right;font-family:var(--mono)">${fmt(totGlobal.tot)}</td>
+      <td colspan="8" style="${p};${b};background:#fff;color:#000;font-size:11px;font-weight:900;text-align:right">TOTAL DEL PERÍODO</td>
+      <td style="${p};${b};background:#fff;color:#000;font-size:13px;font-weight:900;text-align:right;font-family:var(--mono)">${fmt(totGlobal.tot)}</td>
     </tr>`;
 
     tbody.innerHTML = rowsHtml + autosumaRows + grandTotalRow;
@@ -11589,7 +11782,7 @@ function buscarProdPromo(){
   const q=(document.getElementById('pr-prod-q')?.value||'').toLowerCase();
   const res=document.getElementById('pr-prod-res');
   if(!res||!q){if(res)res.innerHTML='';return;}
-  const lista=productos.filter(p=>(p.desc||'').toLowerCase().includes(q)||(p.barcode||'').toLowerCase().includes(q)).slice(0,6);
+  const lista=productos.filter(p=>(p.desc||'').toLowerCase().includes(q)||(p.barcode||'').includes(q)).slice(0,6);
   res.innerHTML=lista.map(p=>
     '<div onclick="agregarProdPromo(\''+p.id+'\',\''+p.desc.replace(/'/g,"\\'")+'\',' +'\''+( p.barcode||p.sku||'')+'\') "'
     +' style="padding:6px 10px;background:var(--s2);border:1px solid var(--border);border-radius:7px;cursor:pointer;margin-bottom:3px;font-size:12px;color:var(--cream)"'
@@ -12225,8 +12418,8 @@ function renderPOS(){
     // Excluir artículos de bodega — POS solo muestra lo que está en tienda
     const suc = sucursales.find(s=>s.id===p.sucursalId);
     if(suc?.tipo==='bodega') return false;
-    const bcTallaMatch = !q || Object.values(p.barcodeTallas||{}).some(bc=>(bc||'').toLowerCase().includes(q));
-    const mq = !q||(p.desc||'').toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q)||(p.barcode||'').toLowerCase().includes(q)||bcTallaMatch;
+    const bcTallaMatch = !q || Object.values(p.barcodeTallas||{}).some(bc=>(bc||'').includes(q));
+    const mq = !q||(p.desc||'').toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q)||(p.barcode||'').includes(q)||bcTallaMatch;
     const ms = !sid || p.sucursalId===sid;
     const mc = !cat || p.cat===cat;
     const ml = !lin || p.linea===lin;
@@ -12239,7 +12432,7 @@ function renderPOS(){
     const tot  = sumS(p.stock);
     const suc  = sucursales.find(s=>s.id===p.sucursalId);
     return`<div class="prod-card" onclick="openAddCart('${p.id}')">
-      <div class="prod-img" style="aspect-ratio:1;height:auto;min-height:120px">${p.foto?`<img src="${p.foto}" alt="${p.desc}" style="width:100%;height:100%;object-fit:cover">`:`<span style="font-size:36px">👟</span>`}</div>
+      <div class="prod-img" style="aspect-ratio:1;height:auto;min-height:120px">${p.foto?`<img loading="lazy" decoding="async" src="${p.foto}" alt="${p.desc}" style="width:100%;height:100%;object-fit:cover">`:`<span style="font-size:36px">👟</span>`}</div>
       <div class="prod-info">
         <div style="font-size:15px;font-weight:900;color:var(--gold);font-family:var(--mono);
           margin-bottom:3px;letter-spacing:.5px">${p.sku||p.barcode||'—'}</div>
@@ -12277,11 +12470,10 @@ const TODOS_MODULOS = ['inventario','catalogo','entradas','salidas','liquidacion
 const PERMISOS_ROL_DEFAULT = {
   admin:      [...TODOS_MODULOS],
   manager:    [...TODOS_MODULOS],
-  supervisor: ['pos','historial','dashboard-ventas','cuentas','clientes','inventario','catalogo',
-               'entradas','salidas','liquidaciones','agotados','transfer','bitacora'],
+  supervisor: [],
   vendedor:   ['pos','historial','clientes','cuentas','inventario','catalogo'],
-  bodeguero:  ['inventario','catalogo','entradas','salidas','liquidaciones','agotados','transfer','etiquetas','recuperacion'],
-  lectura:    ['inventario','catalogo','historial','reportes','resumen','analisis','liquidaciones','agotados']
+  bodeguero:  ['inventario','catalogo','entradas','salidas','transfer','etiquetas','recuperacion'],
+  lectura:    ['inventario','catalogo','historial','reportes','resumen','analisis']
 };
 // Roles that DON'T need to re-identify on every module change
 const ROLES_SIN_REAUTH = ['supervisor','vendedor','bodeguero','lectura','manager'];
@@ -12326,7 +12518,7 @@ async function saveUsuarioInterno(){
   // New user requires password
   if(!_editUsrInternoId && !pinRaw){toast('La contraseña es obligatoria para nuevo usuario','err');return;}
   const data = {nombre, usuario, rol, activo};
-  if(pinRaw) data.pin = await hashPin(pinRaw); // hash SHA-256
+  if(pinRaw) data.pin = btoa(pinRaw); // encode
   try{
     if(_editUsrInternoId){
       await window._fb.setDoc(docRef('usuariosInternos',_editUsrInternoId), data, {merge:true});
@@ -12664,79 +12856,18 @@ function seleccionarUsuario(id){
   if(pinSec) pinSec.style.display='block';
 }
 
-// ══════════════════ HASH DE PIN (SHA-256 + migración desde btoa) ══════════════════
-async function hashPin(pin){
-  try{
-    if(window.crypto && crypto.subtle){
-      const data = new TextEncoder().encode('jabed::'+pin);
-      const buf = await crypto.subtle.digest('SHA-256', data);
-      return 'h256:'+Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-    }
-  }catch(e){ console.warn('hashPin fallback:',e); }
-  return 'b64:'+btoa(pin); // fallback si no hay crypto.subtle (contexto no seguro)
-}
-async function verifyPin(pin, stored){
-  if(!stored) return {ok:false};
-  const h = await hashPin(pin);
-  if(h === stored) return {ok:true, legacy:false};
-  // Compatibilidad con PINs viejos guardados con btoa()
-  if(stored === btoa(pin))        return {ok:true, legacy:true};
-  if(stored === 'b64:'+btoa(pin)) return {ok:true, legacy:true};
-  return {ok:false};
-}
-// ══════════════════ RESET DE PIN DE ADMIN (reautenticación Firebase) ══════════════════
-function abrirResetPin(){
-  ['reset-firebase-pass','reset-nuevo-pin','reset-confirmar-pin'].forEach(id=>{
-    const el=document.getElementById(id); if(el) el.value='';
-  });
-  const st=document.getElementById('reset-pin-status'); if(st){ st.style.display='none'; st.textContent=''; }
-  openM('mo-reset-pin');
-}
-async function confirmarResetPin(){
-  const fbPass   = (document.getElementById('reset-firebase-pass')?.value||'').trim();
-  const nuevoPin = (document.getElementById('reset-nuevo-pin')?.value||'').trim();
-  const confirmP = (document.getElementById('reset-confirmar-pin')?.value||'').trim();
-  const st = document.getElementById('reset-pin-status');
-  const showErr = (m)=>{ if(st){ st.textContent=m; st.style.display='block'; } };
-  if(st) st.style.display='none';
-  if(!fbPass){ showErr('Ingresa la contraseña de tu cuenta Firebase.'); return; }
-  if(!nuevoPin || nuevoPin.length < 4){ showErr('El nuevo PIN debe tener al menos 4 caracteres.'); return; }
-  if(nuevoPin !== confirmP){ showErr('Los PINs no coinciden.'); return; }
-  const auth = window._fb.auth;
-  const user = auth.currentUser;
-  if(!user){ showErr('No hay sesión activa. Recarga la página e intenta de nuevo.'); return; }
-  try{
-    const credential = window._fb.EmailAuthProvider.credential(user.email, fbPass);
-    await window._fb.reauthenticateWithCredential(user, credential);
-  }catch(e){
-    if(e.code==='auth/wrong-password' || e.code==='auth/invalid-credential'){ showErr('Contraseña Firebase incorrecta. Intenta de nuevo.'); }
-    else { showErr('Error: '+(e.message||e.code)); }
-    return;
-  }
-  const adminUser = usuariosInternos.find(u => u.id==='ADMIN' || u.rol==='admin');
-  if(!adminUser){ showErr('No se encontró el usuario ADMIN en Firestore.'); return; }
-  try{
-    const nh = await hashPin(nuevoPin);
-    await window._fb.updateDoc(docRef('usuariosInternos', adminUser.id), { pin: nh });
-    adminUser.pin = nh;
-    closeM('mo-reset-pin');
-    toast('✅ PIN de ADMIN actualizado correctamente');
-  }catch(e){ showErr('Error al guardar: '+(e.message||e.code)); }
-}
-async function confirmarPin(){
+function confirmarPin(){
   const id = window._usrSelId;
   if(!id){ toast('Selecciona un usuario primero','err'); return; }
   const u = usuariosInternos.find(x=>x.id===id);
   if(!u){ toast('Usuario no encontrado','err'); return; }
   const pin = document.getElementById('usr-pin-input')?.value.trim()||'';
-  const _chk = await verifyPin(pin, u.pin);
-  if(!_chk.ok){
+  if(!u.pin || btoa(pin) !== u.pin){
     toast('Contraseña incorrecta ❌','err');
     document.getElementById('usr-pin-input').value='';
     document.getElementById('usr-pin-input').focus();
     return;
   }
-  if(_chk.legacy){ try{ const _nh=await hashPin(pin); await window._fb.setDoc(docRef('usuariosInternos',u.id),{pin:_nh},{merge:true}); u.pin=_nh; }catch(e){ console.warn('No se pudo migrar PIN:',e); } }
   // Login success
   usuarioActivo = u;
   document.getElementById('usr-overlay').style.display = 'none';
@@ -12766,6 +12897,59 @@ function cambiarUsuario(){
   const lbl = document.getElementById('usr-activo-label');
   if(lbl) lbl.textContent = '— Sin usuario —';
   mostrarPantallaUsuarios();
+}
+
+function abrirResetPin(){
+  ['reset-firebase-pass','reset-nuevo-pin','reset-confirmar-pin'].forEach(id=>{
+    const el = document.getElementById(id); if(el) el.value='';
+  });
+  const st = document.getElementById('reset-pin-status');
+  if(st){ st.style.display='none'; st.textContent=''; }
+  openM('mo-reset-pin');
+}
+
+async function confirmarResetPin(){
+  const fbPass   = (document.getElementById('reset-firebase-pass')?.value||'').trim();
+  const nuevoPin = (document.getElementById('reset-nuevo-pin')?.value||'').trim();
+  const confirm  = (document.getElementById('reset-confirmar-pin')?.value||'').trim();
+  const st = document.getElementById('reset-pin-status');
+  const showErr = (msg)=>{ if(st){ st.textContent=msg; st.style.display='block'; } };
+  if(st) st.style.display='none';
+
+  if(!fbPass){ showErr('Ingresa la contraseña de tu cuenta Firebase.'); return; }
+  if(!nuevoPin || nuevoPin.length < 4){ showErr('El nuevo PIN debe tener al menos 4 caracteres.'); return; }
+  if(nuevoPin !== confirm){ showErr('Los PINs no coinciden.'); return; }
+
+  const auth = window._fb.auth;
+  const user = auth.currentUser;
+  if(!user){ showErr('No hay sesión activa. Recarga la página e intenta de nuevo.'); return; }
+
+  try {
+    // Re-authenticate with Firebase credentials
+    const credential = window._fb.EmailAuthProvider.credential(user.email, fbPass);
+    await window._fb.reauthenticateWithCredential(user, credential);
+  } catch(e){
+    if(e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential'){
+      showErr('Contraseña Firebase incorrecta. Intenta de nuevo.');
+    } else {
+      showErr('Error: ' + (e.message||e.code));
+    }
+    return;
+  }
+
+  // Find ADMIN user in usuariosInternos
+  const adminUser = usuariosInternos.find(u => (u.nombre||'').trim().toUpperCase()==='ADMIN') || usuariosInternos.find(u => u.rol==='admin');
+  if(!adminUser){ showErr('No se encontró el usuario ADMIN en Firestore.'); return; }
+
+  try {
+    await window._fb.updateDoc(docRef('usuariosInternos', adminUser.id), { pin: btoa(nuevoPin) });
+    // Update local cache too
+    adminUser.pin = btoa(nuevoPin);
+    closeM('mo-reset-pin');
+    toast('✅ PIN de ADMIN actualizado correctamente');
+  } catch(e){
+    showErr('Error al guardar: ' + (e.message||e.code));
+  }
 }
 
 function cancelarSeleccionUsuario(){
@@ -12909,6 +13093,7 @@ function renderCatalogo(){
   const linea = document.getElementById('cat-linea')?.value||'';
   const temp  = document.getElementById('cat-temp')?.value||'';
   const liq   = document.getElementById('cat-liq')?.value||'';
+  const ubic  = document.getElementById('cat-ubic')?.value||'';
 
   // Populate category and linea selects if empty
   const catSel = document.getElementById('cat-cat');
@@ -12927,7 +13112,7 @@ function renderCatalogo(){
   const lista = productos.filter(p=>{
     const mq = !q ||
       (p.desc||'').toLowerCase().includes(q) ||
-      (p.barcode||'').toLowerCase().includes(q) ||
+      (p.barcode||'').includes(q) ||
       (p.sku||'').toLowerCase().includes(q) ||
       (p.marca||'').toLowerCase().includes(q) ||
       (p.cat||'').toLowerCase().includes(q) ||
@@ -12936,19 +13121,24 @@ function renderCatalogo(){
     const ml  = !linea || p.linea===linea;
     const mt  = !temp  || p.temporada===temp;
     const mlq = !liq   || (liq==='liquidacion'?p.esLiquidacion:(liq==='normal'?!p.esLiquidacion:true));
-    return mq&&mc&&ml&&mt&&mlq;
+    const _sp = sucursales.find(x=>x.id===p.sucursalId);
+    const mu  = !ubic || (ubic==='bodega' ? (_sp&&_sp.tipo==='bodega') : !(_sp&&_sp.tipo==='bodega'));
+    return mq&&mc&&ml&&mt&&mlq&&mu;
   });
 
   const countEl = document.getElementById('cat-count');
   if(countEl) countEl.textContent = lista.length+' productos';
 
   document.getElementById('cat-empty').style.display=lista.length?'none':'block';
-  document.getElementById('cat-grid').innerHTML=lista.map(p=>{
+  const _climit=window._catLimit||120;
+  const _cvis=lista.length>_climit?lista.slice(0,_climit):lista;
+  _pintarMas('cat-more','cat-grid',lista.length,_cvis.length,'_catLimit',renderCatalogo);
+  document.getElementById('cat-grid').innerHTML=_cvis.map(p=>{
     const suc=sucursales.find(s=>s.id===p.sucursalId);
     const liqBadge = p.esLiquidacion ? '<span class="badge b-red" style="font-size:9px;display:block;margin-bottom:3px">🏷️ LIQUIDACIÓN</span>' : '';
     return`<div class="prod-card">
       <div class="prod-img" onclick="abrirModalProducto('${p.id}')" style="aspect-ratio:1;height:auto;min-height:120px">
-        ${p.foto?`<img src="${p.foto}" alt="${p.desc}" style="width:100%;height:100%;object-fit:cover">`:'<span style="font-size:36px">👟</span>'}
+        ${p.foto?`<img loading="lazy" decoding="async" src="${p.foto}" alt="${p.desc}" style="width:100%;height:100%;object-fit:cover">`:'<span style="font-size:36px">👟</span>'}
       </div>
       <div class="prod-info">
         ${liqBadge}
@@ -13360,7 +13550,7 @@ const PERMISOS_GRUPOS = [
     color:  'var(--blue)',
     bg:     'rgba(82,168,224,.08)',
     border: 'rgba(82,168,224,.25)',
-    mods:   ['inventario','catalogo','entradas','salidas','liquidaciones','agotados','transfer','etiquetas','recuperacion','analisis','costos'],
+    mods:   ['inventario','catalogo','entradas','salidas','transfer','etiquetas','recuperacion','analisis','costos'],
   },
   {
     titulo: '💰 Finanzas',
@@ -13562,7 +13752,7 @@ function go(page,el){
   // Check if user has permission to access this module
   if(usuarioActivo){
     const perms = getPermisosUsuario(usuarioActivo);
-    if(!perms.includes(page) && page!=='grid-menu' && page!=='dashboard'){
+    if(!perms.includes(page) && page!=='grid-menu' && page!=='dashboard' && page!=='temas'){
       toast('No tienes acceso a este módulo','err');
       return;
     }
@@ -13622,190 +13812,6 @@ function getPermisosUsuario(u){
 
 
 // ══════════════════ BITÁCORA ══════════════════
-// ══════════════════ BITÁCORA ANÁLISIS ══════════════════
-function setBitacoraTab(tab){
-  document.getElementById('bit-vista-mov').style.display      = tab==='movimientos'?'':'none';
-  document.getElementById('bit-vista-analisis').style.display = tab==='analisis'?'':'none';
-  document.getElementById('bit-tab-mov').classList.toggle('on', tab==='movimientos');
-  document.getElementById('bit-tab-analisis').classList.toggle('on', tab==='analisis');
-  if(tab==='analisis') renderBitacoraAnalisis();
-}
-
-function esDiscrepancia(m){
-  const desc=(m.descripcion||m.comentario||'').toLowerCase();
-  return m.tipo==='salida'&&(
-    desc.includes('discrepan')||desc.includes('ajuste')||desc.includes('no est')||
-    desc.includes('faltante')||desc.includes('manchad')||desc.includes('oferta')||
-    desc.includes('dañ')||desc.includes('dao')||desc.includes('perdid')
-  );
-}
-
-function renderBitacoraAnalisis(){
-  const dias = parseInt(document.getElementById('an-periodo')?.value||'30');
-  const usuFiltro = document.getElementById('an-usuario')?.value||'';
-  const hoyDt = new Date(); hoyDt.setHours(23,59,59);
-  const desdeDt = new Date(); desdeDt.setDate(desdeDt.getDate()-dias); desdeDt.setHours(0,0,0);
-  const fmtFecha=f=>f?new Date(f+'T12:00:00'):null;
-
-  const bitacoraArr = window._bitacoraMovs||[];
-
-  // Poblar select de usuarios
-  const usuSel = document.getElementById('an-usuario');
-  if(usuSel && usuSel.options.length<=1){
-    const uNames=[...new Set(bitacoraArr.map(m=>m.usuario).filter(Boolean))];
-    uNames.forEach(u=>{ const o=document.createElement('option');o.value=u;o.textContent=u;usuSel.appendChild(o);});
-  }
-
-  const filtrados = bitacoraArr.filter(m=>{
-    const f=fmtFecha(m.fecha);
-    if(!f||f<desdeDt||f>hoyDt) return false;
-    if(usuFiltro && m.usuario!==usuFiltro) return false;
-    return true;
-  });
-
-  const entradas=filtrados.filter(m=>m.tipo==='entrada');
-  const salidas =filtrados.filter(m=>m.tipo==='salida');
-  const discs   =filtrados.filter(m=>esDiscrepancia(m));
-
-  const totEnt=entradas.reduce((a,m)=>{const l=m.datos?.lineas||[];return a+l.reduce((b,li)=>b+(li.qty||1),0);},0);
-  const totSal=salidas.reduce((a,m)=>{const l=m.datos?.lineas||[];return a+l.reduce((b,li)=>b+(li.qty||1),0);},0);
-  const totDisc=discs.reduce((a,m)=>{const l=m.datos?.lineas||[];return a+l.reduce((b,li)=>b+(li.qty||1),0);},0);
-
-  let perdidaEst=0;
-  discs.forEach(m=>(m.datos?.lineas||[]).forEach(l=>{
-    const prod=productos.find(p=>p.sku===l.sku||p.barcode===l.sku||p.barcode===l.barcode);
-    perdidaEst+=parseFloat(prod?.precio||l.precio||0)*(l.qty||1);
-  }));
-
-  const setEl=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
-  setEl('an-entradas',totEnt+' pzas');
-  setEl('an-salidas', totSal+' pzas');
-  setEl('an-disc',    totDisc+' pzas ('+discs.length+' mov.)');
-  setEl('an-perdida', '$'+perdidaEst.toFixed(2));
-
-  // ── Por Categoría ──
-  const byCat={};
-  filtrados.forEach(m=>(m.datos?.lineas||[]).forEach(l=>{
-    const prod=productos.find(p=>p.sku===l.sku||p.barcode===l.sku||p.barcode===l.barcode);
-    const cat=prod?.cat||l.cat||'Sin cat.';
-    if(!byCat[cat]) byCat[cat]={ent:0,sal:0};
-    if(m.tipo==='entrada') byCat[cat].ent+=(l.qty||1);
-    if(m.tipo==='salida')  byCat[cat].sal+=(l.qty||1);
-  }));
-  const catEl=document.getElementById('an-por-cat');
-  if(catEl) catEl.innerHTML=Object.entries(byCat).sort((a,b)=>b[1].ent-a[1].ent).map(([cat,v])=>`
-    <div style="margin-bottom:10px">
-      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--cream);margin-bottom:4px">
-        <span>${cat}</span><span><span style="color:var(--green)">↑${v.ent}</span> · <span style="color:var(--red)">↓${v.sal}</span></span>
-      </div>
-      <div style="background:var(--s3);border-radius:6px;height:8px;overflow:hidden">
-        <div style="height:100%;width:${Math.min(100,(v.ent/Math.max(1,totEnt))*100)}%;background:var(--green);float:left"></div>
-        <div style="height:100%;width:${Math.min(100,(v.sal/Math.max(1,totSal))*100)}%;background:var(--red);float:left;opacity:.7"></div>
-      </div>
-    </div>`).join('')||'<div style="color:var(--muted);font-size:12px">Sin datos</div>';
-
-  // ── Por Línea ──
-  const byLin={};
-  filtrados.forEach(m=>(m.datos?.lineas||[]).forEach(l=>{
-    const prod=productos.find(p=>p.sku===l.sku||p.barcode===l.sku||p.barcode===l.barcode);
-    const lin=prod?.cat||l.cat||'Sin línea';
-    if(!byLin[lin]) byLin[lin]={ent:0,sal:0};
-    if(m.tipo==='entrada') byLin[lin].ent+=(l.qty||1);
-    if(m.tipo==='salida')  byLin[lin].sal+=(l.qty||1);
-  }));
-  const linEl=document.getElementById('an-por-lin');
-  if(linEl) linEl.innerHTML=Object.entries(byLin).map(([lin,v])=>`
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)">
-      <span style="font-size:12px;font-weight:600;color:var(--cream)">${lin}</span>
-      <div style="display:flex;gap:8px">
-        <span style="font-size:11px;color:var(--green);font-weight:700">↑ ${v.ent} pzas</span>
-        <span style="font-size:11px;color:var(--red);font-weight:700">↓ ${v.sal} pzas</span>
-      </div>
-    </div>`).join('')||'<div style="color:var(--muted);font-size:12px">Sin datos</div>';
-
-  // ── Por Usuario ──
-  const byUsu={};
-  filtrados.forEach(m=>{
-    const u=m.usuario||'—';
-    if(!byUsu[u]) byUsu[u]={ent:0,sal:0,disc:0};
-    if(m.tipo==='entrada') byUsu[u].ent++;
-    if(m.tipo==='salida')  byUsu[u].sal++;
-    if(esDiscrepancia(m))  byUsu[u].disc++;
-  });
-  const usuEl=document.getElementById('an-por-usuario');
-  if(usuEl) usuEl.innerHTML=`<table style="width:100%;font-size:12px;border-collapse:collapse">
-    <thead><tr style="background:var(--s2)">
-      <th style="padding:6px 8px;text-align:left;color:var(--muted)">Usuario</th>
-      <th style="padding:6px 8px;text-align:center;color:var(--green)">Entradas</th>
-      <th style="padding:6px 8px;text-align:center;color:var(--red)">Salidas</th>
-      <th style="padding:6px 8px;text-align:center;color:var(--red)">⚠️ Disc.</th>
-    </tr></thead>
-    <tbody>${Object.entries(byUsu).sort((a,b)=>b[1].disc-a[1].disc).map(([u,v])=>`
-      <tr style="border-bottom:1px solid var(--border)">
-        <td style="padding:6px 8px;color:var(--cream);font-weight:600">${u}</td>
-        <td style="padding:6px 8px;text-align:center;color:var(--green);font-weight:700">${v.ent}</td>
-        <td style="padding:6px 8px;text-align:center;color:var(--muted)">${v.sal}</td>
-        <td style="padding:6px 8px;text-align:center;font-weight:800;color:${v.disc>0?'var(--red)':'var(--muted)'}">${v.disc||'—'}</td>
-      </tr>`).join('')}
-    </tbody></table>`||'<div style="color:var(--muted);font-size:12px">Sin datos</div>';
-
-  // ── Top estilos con discrepancias ──
-  const byEstilo={};
-  discs.forEach(m=>(m.datos?.lineas||[]).forEach(l=>{
-    const k=l.sku||l.barcode||l.prodId||'—';
-    if(!byEstilo[k]) byEstilo[k]={qty:0,movs:0};
-    byEstilo[k].qty+=(l.qty||1); byEstilo[k].movs++;
-  }));
-  const topEl=document.getElementById('an-top-disc');
-  const topArr=Object.entries(byEstilo).sort((a,b)=>b[1].qty-a[1].qty).slice(0,8);
-  if(topEl) topEl.innerHTML=topArr.length
-    ? topArr.map(([estilo,v])=>`
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)">
-        <span style="font-family:var(--mono);font-size:13px;font-weight:800;color:var(--gold)">${estilo}</span>
-        <div style="text-align:right">
-          <div style="font-size:13px;font-weight:700;color:var(--red)">-${v.qty} pzas</div>
-          <div style="font-size:10px;color:var(--muted)">${v.movs} movimiento${v.movs!==1?'s':''}</div>
-        </div>
-      </div>`).join('')
-    : '<div style="color:var(--muted);font-size:12px">Sin discrepancias en el período</div>';
-
-  // ── Tendencia semanal ──
-  const semanas={};
-  filtrados.forEach(m=>{
-    const sem=getNumSemana(m.fecha)||'?';
-    if(!semanas[sem]) semanas[sem]={sem,ent:0,sal:0,disc:0};
-    if(m.tipo==='entrada') semanas[sem].ent++;
-    if(m.tipo==='salida')  semanas[sem].sal++;
-    if(esDiscrepancia(m))  semanas[sem].disc++;
-  });
-  const maxV=Math.max(...Object.values(semanas).map(s=>Math.max(s.ent,s.sal)),1);
-  const tendEl=document.getElementById('an-tendencia');
-  if(tendEl) tendEl.innerHTML=`<table style="border-collapse:collapse;font-size:11px;min-width:500px;width:100%">
-    <thead><tr style="background:var(--s2)">
-      <th style="padding:6px 10px;text-align:center;color:var(--muted)">SEM.</th>
-      <th style="padding:6px 10px;color:var(--green)">📥 Entradas</th>
-      <th style="padding:6px 10px;color:var(--red)">📤 Salidas</th>
-      <th style="padding:6px 10px;text-align:center;color:var(--red)">⚠️</th>
-    </tr></thead>
-    <tbody>${Object.values(semanas).sort((a,b)=>parseInt(b.sem)-parseInt(a.sem)).map(s=>`
-      <tr style="border-bottom:1px solid var(--border)">
-        <td style="padding:6px 10px;text-align:center;font-family:var(--mono);font-weight:800;color:var(--cream)">Sem. ${s.sem}</td>
-        <td style="padding:6px 10px">
-          <div style="background:var(--green);height:14px;width:${(s.ent/maxV*100).toFixed(0)}%;min-width:2px;border-radius:3px;display:inline-block"></div>
-          <span style="color:var(--green);font-weight:700;margin-left:6px">${s.ent}</span>
-        </td>
-        <td style="padding:6px 10px">
-          <div style="background:var(--red);height:14px;width:${(s.sal/maxV*100).toFixed(0)}%;min-width:2px;border-radius:3px;display:inline-block;opacity:.8"></div>
-          <span style="color:var(--red);font-weight:700;margin-left:6px">${s.sal}</span>
-        </td>
-        <td style="padding:6px 10px;text-align:center;font-weight:800;color:${s.disc>0?'var(--red)':'var(--faint)'}">
-          ${s.disc>0?'⚠️ '+s.disc:'—'}
-        </td>
-      </tr>`).join('')}
-    </tbody></table>`;
-}
-// ══════════════════ END BITÁCORA ANÁLISIS ══════════════════
-
 async function loadBitacora(){
   const tbody = document.getElementById('bitacora-tbody');
   if(tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--muted)">Cargando…</td></tr>';
@@ -13813,7 +13819,6 @@ async function loadBitacora(){
     const snap = await window._fb.getDocs(col('bitacora'));
     const movimientos = snap.docs.map(d=>({id:d.id,...d.data()}))
       .sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
-    window._bitacoraMovs = movimientos; // para análisis
     // Update stats
     const pendientes = movimientos.filter(m=>m.estado==='pendiente').length;
     const el=document.getElementById('bitacora-pend'); if(el) el.textContent=pendientes;
@@ -14549,7 +14554,7 @@ function renderCostos(){
           ? '<span class="badge b-gold" style="font-size:10px">🔥 Oferta</span>'
           : '<span style="color:var(--faint);font-size:11px">—</span>');
     return `<tr>
-      <td style="padding:6px 8px"><div class="thumb" style="width:60px;height:60px;font-size:28px;border-radius:8px">${p.foto?`<img src="${p.foto}" alt="">`:'👟'}</div></td>
+      <td style="padding:6px 8px"><div class="thumb" style="width:60px;height:60px;font-size:28px;border-radius:8px">${p.foto?`<img loading="lazy" decoding="async" src="${p.foto}" alt="">`:'👟'}</div></td>
       <td style="white-space:nowrap;font-size:11px">
         <div style="color:var(--cream);font-weight:600">${fechaAlta}</div>
         <div style="color:var(--muted);font-size:10px">${horaAlta}</div>
@@ -14879,38 +14884,6 @@ async function cancelarLiquidacion(id){
 
 // ══════════════════ T1: POS Tipo/Pago from catalogos ══════════════════
 // ══════════════════ T2: Historial quick filters ══════════════════
-function navSemana(delta){
-  const input = document.getElementById('fh-num-semana');
-  if(!input) return;
-
-  // Semana actual y límite según rol
-  const semActual = parseInt(getNumSemana(hoy()));
-  const rolActivo = (usuarioActivo?.rol || currentProfile?.rol || 'admin').toLowerCase();
-  const esCajera  = rolActivo==='vendedor' || rolActivo==='supervisor';
-  const maxSem    = esCajera ? semActual : 53; // cajeras: solo hasta sem actual
-
-  let val = parseInt(input.value) || semActual;
-  val += delta; // 0 = solo validar sin cambiar
-
-  // Clamp
-  if(val < 1)      val = 1;
-  if(val > maxSem) val = maxSem;
-
-  // Bloquear flecha ▲ si se alcanza el límite
-  const upBtn = document.getElementById('fh-sem-up');
-  if(upBtn){
-    upBtn.disabled  = val >= maxSem;
-    upBtn.style.opacity = val >= maxSem ? '.3' : '1';
-    upBtn.style.cursor  = val >= maxSem ? 'not-allowed' : 'pointer';
-    upBtn.title = val >= maxSem && esCajera
-      ? `Límite: semana ${semActual} (semana actual)`
-      : 'Semana siguiente';
-  }
-
-  input.value = val;
-  filtroHistRapido('nSemana');
-}
-
 function filtroHistRapido(tipo){
   const hoyStr = hoy();
   const d = new Date();
@@ -14919,9 +14892,6 @@ function filtroHistRapido(tipo){
     const b=document.getElementById('fh-'+t);
     if(b){b.className='btn btn-ghost btn-sm';}
   });
-  // ── Siempre limpiar tipo y pago al usar filtro rápido de fecha ──
-  const tipoEl=document.getElementById('h-tipo'); if(tipoEl) tipoEl.value='';
-  const pagoEl=document.getElementById('h-pago'); if(pagoEl) pagoEl.value='';
   let desde='', hasta='';
   if(tipo==='hoy'){
     desde=hasta=hoyStr;
@@ -14941,17 +14911,7 @@ function filtroHistRapido(tipo){
     const b=document.getElementById('fh-semana'); if(b)b.className='btn btn-accent btn-sm';
   } else if(tipo==='nSemana'){
     // Specific week number
-    const rolActivo = (usuarioActivo?.rol || currentProfile?.rol || 'admin').toLowerCase();
-    const esCajera  = rolActivo==='vendedor' || rolActivo==='supervisor';
-    const semActual = parseInt(getNumSemana(hoy()));
-    let nSem = parseInt(document.getElementById('fh-num-semana')?.value)||1;
-    // Aplicar límite por rol
-    if(esCajera && nSem > semActual){
-      nSem = semActual;
-      const input = document.getElementById('fh-num-semana');
-      if(input) input.value = nSem;
-      toast(`Solo puedes ver hasta la semana actual (#${semActual})`, 'info');
-    }
+    const nSem=parseInt(document.getElementById('fh-num-semana')?.value)||1;
     const year=d.getFullYear();
     // Get Monday of week nSem
     const jan1=new Date(year,0,1);
@@ -14995,6 +14955,72 @@ function setDVPeriodo(p){
     if(b)b.className=x===p?'btn btn-accent btn-sm':'btn btn-ghost btn-sm';
   });
   renderDashboardVentas();
+}
+
+// ══════════════════ ARTÍCULOS SIN CATEGORÍA (Dashboard Ventas → Catálogo General) ══════════════════
+function _dvProdDeItem(item){
+  if(!item) return null;
+  const sku=item.sku||'';
+  return productos.find(p=>p.id===item.id) || (sku && productos.find(p=>p.barcode===sku||p.sku===sku)) || null;
+}
+function _dvCatItem(item){
+  const c=(item.cat||'').trim();
+  if(c && c!=='Sin categoría') return {cat:c,prod:null};
+  if(item.sinCodigo) return {cat:c||'Sin categoría',prod:null};
+  const prod=_dvProdDeItem(item);
+  const pc=(prod?.cat||'').trim();
+  return {cat:pc||'Sin categoría',prod};
+}
+function _dvEsc(t){return String(t==null?'':t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+function abrirSinCategoria(){
+  const d=window._dvSinCat||{lista:[],total:0,pzas:0};
+  const sub=document.getElementById('sincat-sub');
+  if(sub) sub.textContent='· '+d.lista.length+' artículos · '+d.pzas+' pzas · '+fmt(d.total);
+  const el=document.getElementById('sincat-lista');
+  if(!el) return;
+  el.innerHTML=d.lista.length?d.lista.map(a=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">
+      ${a.foto?`<img src="${a.foto}" style="width:42px;height:42px;border-radius:8px;object-fit:cover;flex-shrink:0">`:`<div style="width:42px;height:42px;border-radius:8px;background:var(--s2);display:flex;align-items:center;justify-content:center;flex-shrink:0">👟</div>`}
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:700;color:var(--cream);overflow:hidden;text-overflow:ellipsis">${_dvEsc(a.desc)}</div>
+        <div style="font-size:11px;color:var(--muted)">${a.sku?'SKU: '+_dvEsc(a.sku)+' · ':''}${a.pzas} pzas · <span style="color:var(--gold);font-family:var(--mono)">${fmt(a.total)}</span></div>
+      </div>
+      ${a.prodId
+        ?`<button class="btn btn-accent btn-sm" style="flex-shrink:0" onclick="editarCatDesdeDashboard('${a.prodId}')">✏️ Editar</button>`
+        :`<span style="font-size:10px;color:var(--muted);text-align:right;flex-shrink:0;max-width:90px">No está en catálogo</span>`}
+    </div>`).join(''):'<div style="padding:24px;text-align:center;color:var(--muted)">✅ No hay artículos sin categoría en este período</div>';
+  openM('mo-sincat');
+}
+function editarCatDesdeDashboard(prodId){
+  if(usuarioActivo){
+    const perms=getPermisosUsuario(usuarioActivo);
+    if(!perms.includes('catalogo')){ toast('No tienes acceso a Catálogo General','err'); return; }
+  }
+  const prod=productos.find(x=>x.id===prodId);
+  if(!prod){ toast('Producto no encontrado en el catálogo','err'); return; }
+  closeM('mo-sincat');
+  window._dvVolverSinCat=prodId;
+  _navigateTo('catalogo');
+  abrirModalProducto(prodId);
+  // Si el producto no tiene categoría, obligar a elegir una (en lugar de dejar "Dama" por defecto)
+  if(!(prod.cat||'').trim()){
+    const sel=document.getElementById('p-cat');
+    if(sel){
+      if(!sel.querySelector('option[data-ph]')){
+        const o=document.createElement('option'); o.value=''; o.dataset.ph='1'; o.textContent='— Elige la categoría —';
+        sel.insertBefore(o,sel.firstChild);
+      }
+      sel.value='';
+    }
+  }
+}
+function _volverASinCategoria(){
+  if(usuarioActivo){
+    const perms=getPermisosUsuario(usuarioActivo);
+    if(!perms.includes('dashboard-ventas')) return;
+  }
+  _navigateTo('dashboard-ventas');
+  setTimeout(()=>{ if(window._dvSinCat && window._dvSinCat.lista.length) abrirSinCategoria(); },200);
 }
 
 function renderDashboardVentas(){
@@ -15077,22 +15103,33 @@ function renderDashboardVentas(){
 
   // Por categoría
   const byCat={};
+  const sinCatMap={};
   vFilt.forEach(v=>{
     (v.items||[]).forEach(item=>{
-      const cat=item.cat||'Sin categoría';
+      // Categoría efectiva: la guardada en la venta o, si está vacía, la actual del catálogo
+      const r=_dvCatItem(item);
+      const cat=r.cat;
       const monto=(item.price||0)*(item.qty||1);
       if(!byCat[cat])byCat[cat]={total:0,pzas:0};
       byCat[cat].total+=monto;
       byCat[cat].pzas+=item.qty||1;
+      if(cat==='Sin categoría'){
+        const prod=r.prod||_dvProdDeItem(item);
+        const key=item.sku||item.id||item.desc||'—';
+        if(!sinCatMap[key]) sinCatMap[key]={prodId:prod?prod.id:null,desc:item.desc||prod?.desc||'—',sku:item.sku||prod?.sku||prod?.barcode||'',foto:item.foto||prod?.foto||null,pzas:0,total:0};
+        sinCatMap[key].pzas+=item.qty||1;
+        sinCatMap[key].total+=monto;
+      }
     });
   });
+  window._dvSinCat={lista:Object.values(sinCatMap).sort((a,b)=>b.total-a.total),total:byCat['Sin categoría']?.total||0,pzas:byCat['Sin categoría']?.pzas||0};
   const catList=Object.entries(byCat).sort((a,b)=>b[1].total-a[1].total);
   const maxCat=catList[0]?.[1]?.total||1;
   const catColors={'Calzado':'var(--accent)','Ropa':'var(--blue)','Boutique':'var(--gold)','Niño':'var(--green)','Dama':'var(--red)','Caballero':'var(--muted)'};
   document.getElementById('dv-por-cat').innerHTML=catList.length?catList.map(([cat,data])=>`
-    <div style="margin-bottom:10px">
+    <div style="margin-bottom:10px${cat==='Sin categoría'?';cursor:pointer':''}" ${cat==='Sin categoría'?'onclick="abrirSinCategoria()"':''}>
       <div style="display:flex;justify-content:space-between;margin-bottom:3px">
-        <span style="font-size:13px;color:var(--cream);font-weight:600">${cat}</span>
+        <span style="font-size:13px;color:var(--cream);font-weight:600">${cat}${cat==='Sin categoría'?' <span style="display:inline-block;margin-left:6px;padding:2px 9px;border-radius:12px;background:rgba(251,191,36,.18);border:1px solid rgba(251,191,36,.55);color:#fbbf24;font-size:11px;font-weight:700">🔍 Ver artículos ›</span>':''}</span>
         <span style="font-size:13px;font-family:var(--mono);color:var(--gold)">${fmt(data.total)}</span>
       </div>
       <div style="display:flex;align-items:center;gap:8px">
@@ -15146,7 +15183,7 @@ function renderDashboardVentas(){
     (v.items||[]).forEach(item=>{
       if(item.sinCodigo)return;
       const k=item.sku||item.desc||'';
-      if(!byArt[k])byArt[k]={desc:item.desc||'—',cat:item.cat||'—',pzas:0,total:0};
+      if(!byArt[k]){const _ce=_dvCatItem(item).cat;byArt[k]={desc:item.desc||'—',cat:_ce==='Sin categoría'?'—':_ce,pzas:0,total:0};}
       byArt[k].pzas+=item.qty||1;
       byArt[k].total+=(item.price||0)*(item.qty||1);
     });
@@ -15552,6 +15589,7 @@ const PAGE_TITLES = {
   'publicaciones':    {t:'Publicaciones',       sub:'Marketing y redes sociales'},
   'analisis':         {t:'Análisis de Stock',   sub:'Trazabilidad por estilo'},
   'grid-menu':        {t:'Menú Principal',      sub:''},
+  'temas':            {t:'Temas',               sub:'Apariencia del sistema'},
   'histcambios':      {t:'Historial de Cambios',sub:'Modificaciones en Catálogo General'},
 };
 
@@ -15611,7 +15649,8 @@ function _navigateTo(page, el){
   if(page==='costos')renderCostos();
   if(page==='publicaciones'){renderPubLista();renderPubSeleccionados();}
   if(page==='usuarios'){loadUsuariosInternos();renderUsuariosInternos();}
-  if(page==='catalogos-cfg'){loadCatalogos();loadConfigGeneral();_actualizarIndicadoresTema();}
+  if(page==='catalogos-cfg'){loadCatalogos();loadConfigGeneral();}
+  if(page==='temas'){_actualizarIndicadoresTema();}
   if(page==='promociones'){loadPromociones();}
   if(page==='etiquetas'){document.getElementById('etiq-desde').value=hoy();}
   if(page==='recuperacion'){initRecuperacion();}
@@ -15683,6 +15722,7 @@ const GM_CATS = {
       {icon:'👥', name:'Usuarios y Roles', page:'usuarios'},
       {icon:'🏪', name:'Sucursales',       page:'sucursales'},
       {icon:'📥', name:'Importar CSV',     page:'importar'},
+      {icon:'🎨', name:'Temas',            page:'temas'},
     ]
   },
   lavado: {
@@ -15729,7 +15769,7 @@ function renderCrossModTabs(page){
   if(currentCat){
     const catData = GM_CATS[currentCat];
     const mods = catData.mods.filter(m =>
-      !perms || perms.includes(m.page) ||
+      !perms || m.page==='temas' || perms.includes(m.page) ||
       perms.includes(m.page.replace('transferencias','transfer'))
     );
     tabsHtml = mods.map(m =>
@@ -15822,6 +15862,7 @@ function getModDef(page){
     etiquetas:     ['linear-gradient(135deg,#db2777,#be185d)','M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z M7 7h.01'],
     recuperacion:  ['linear-gradient(135deg,#0891b2,#06b6d4)','M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15'],
     promociones:   ['linear-gradient(135deg,#ec4899,#db2777)','M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z'],
+    'temas':['linear-gradient(135deg,#B8935A,#8A6A3B)','M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.3-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.4c2 0 3.6-1.6 3.6-3.6C21 6.9 17 3 12 3z M7.5 11h.01 M10 7.5h.01 M14.5 7.5h.01'],
     'catalogos-cfg':['linear-gradient(135deg,#64748b,#475569)','M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01'],
     usuarios:      ['linear-gradient(135deg,#4f46e5,#4338ca)','M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M23 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75'],
     sucursales:    ['linear-gradient(135deg,#0284c7,#0369a1)','M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 22V12h6v10'],
@@ -15851,7 +15892,7 @@ function gmShowCat(cat){
   if(!catData) return;
   const perms = usuarioActivo ? getPermisosUsuario(usuarioActivo) : null;
   const mods = catData.mods.filter(m=>
-    !perms || perms.includes(m.page) ||
+    !perms || m.page==='temas' || perms.includes(m.page) ||
     perms.includes(m.page.replace('transferencias','transfer'))
   );
   if(!mods.length){ toast('Sin módulos disponibles en esta categoría','err'); return; }
@@ -16978,7 +17019,7 @@ function buscarNuevoArticuloDev(){
     if(suc?.tipo==='bodega')return false;
     const tot=Object.values(p.stock||{}).reduce((a,b)=>a+Number(b),0);
     if(tot<=0)return false;
-    return (p.desc||'').toLowerCase().includes(q)||(p.barcode||'').toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q);
+    return (p.desc||'').toLowerCase().includes(q)||(p.barcode||'').includes(q)||(p.sku||'').includes(q);
   }).slice(0,8);
   res.innerHTML=lista.map(p=>{
     const tot=Object.values(p.stock||{}).reduce((a,b)=>a+Number(b),0);
@@ -18601,8 +18642,8 @@ function renderLiquidaciones(){
       sucursales.map(s=>`<option value="${s.id}" ${s.id===current?'selected':''}>${s.nombre}</option>`).join('');
   }
 
-  // Solo productos de liquidación (acepta boolean true o string "true")
-  const liqs = productos.filter(p=>(p.esLiquidacion===true||p.esLiquidacion==='true') && (!sucFil || p.sucursalId===sucFil));
+  // Solo productos de liquidación
+  const liqs = productos.filter(p=>p.esLiquidacion && (!sucFil || p.sucursalId===sucFil));
 
   if(!liqs.length){
     tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:32px;color:var(--muted)">Sin artículos en liquidación${sucFil?' en esta sucursal':''}.</td></tr>`;
@@ -18908,39 +18949,38 @@ async function guardarEdicionLiq(){
     console.error(e);
   }finally{ guardarEdicionLiq._busy=false; }
 }
-// ══════════════════ TEMA GLOBAL ══════════════════
-function aplicarTemaGlobal(tema){
-  document.body.classList.remove('tema-crema','tema-lavanda');
-  if(tema==='crema')   document.body.classList.add('tema-crema');
-  if(tema==='lavanda') document.body.classList.add('tema-lavanda');
-  try{ localStorage.setItem('jabed_tema_global', tema); }catch(e){}
-  _actualizarIndicadoresTema(tema);
-  const labels={oscuro:'🌙 Modo Oscuro activado',crema:'☀️ Modo Crema activado',lavanda:'💜 Modo Lavanda activado'};
-  toast(labels[tema]||'Tema aplicado');
+// ══════════════════ TEMA GLOBAL (A/B/C) ══════════════════
+const TEMAS_POS = {a:'A · Boutique elegante', b:'B · Oscuro premium', c:'C · Sneaker moderno'};
+function _temaActual(){
+  for(const k of Object.keys(TEMAS_POS)){ if(document.body.classList.contains('tema-'+k)) return k; }
+  return 'a';
 }
-
-function _actualizarIndicadoresTema(tema){
-  const temaActual = tema || (
-    document.body.classList.contains('tema-crema')   ? 'crema'   :
-    document.body.classList.contains('tema-lavanda') ? 'lavanda' : 'oscuro'
-  );
-  ['oscuro','crema','lavanda'].forEach(t=>{
-    const card  = document.getElementById('tema-global-'+t);
-    const check = document.getElementById('tema-global-'+t+'-check');
-    const on    = t === temaActual;
-    if(card)  card.style.borderColor  = on ? 'var(--accent)' : 'var(--border)';
-    if(card)  card.style.boxShadow    = on ? '0 0 0 2px var(--accent)' : '';
-    if(check) check.style.opacity     = on ? '1' : '.2';
+function _pintarTema(t){
+  document.body.classList.remove('tema-a','tema-b','tema-c','tema-crema','tema-lavanda');
+  document.body.classList.add('tema-'+t);
+  const m = document.querySelector('meta[name="theme-color"]');
+  if(m) m.setAttribute('content', t==='b'?'#0C0C0E':t==='c'?'#111111':'#2B2622');
+}
+function aplicarTema(t){
+  if(!TEMAS_POS[t]) t='a';
+  _pintarTema(t);
+  try{ localStorage.setItem('jabed_tema_pos', t); }catch(e){}
+  _actualizarIndicadoresTema(t);
+  toast('Tema '+TEMAS_POS[t]+' aplicado');
+}
+function aplicarTemaGlobal(t){ aplicarTema({oscuro:'b',crema:'a',lavanda:'a'}[t]||t); }
+function _actualizarIndicadoresTema(t){
+  const cur = t || _temaActual();
+  Object.keys(TEMAS_POS).forEach(k=>{
+    const c=document.getElementById('tema-opt-'+k), ch=document.getElementById('tema-chk-'+k);
+    if(c) c.classList.toggle('sel', k===cur);
+    if(ch) ch.textContent = k===cur ? '✓ Activo' : '';
   });
 }
-
-// Cargar tema guardado al arrancar
 (function _cargarTemaGuardado(){
-  try{
-    const t = localStorage.getItem('jabed_tema_global')||'oscuro';
-    if(t==='crema')   document.body.classList.add('tema-crema');
-    if(t==='lavanda') document.body.classList.add('tema-lavanda');
-  }catch(e){}
+  let t='a';
+  try{ const v=localStorage.getItem('jabed_tema_pos'); if(v && TEMAS_POS[v]) t=v; }catch(e){}
+  _pintarTema(t);
 })();
 // ══════════════════ FIN TEMA GLOBAL ══════════════════
 let rondasAgotado = [];        // local cache from Firestore
