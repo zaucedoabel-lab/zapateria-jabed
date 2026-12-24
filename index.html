@@ -2960,6 +2960,11 @@ body[class*="tema-"] .toast{font-family:var(--font)}
             <label style="font-size:11px;color:var(--muted)">Desde <input type="date" id="ve-desde" onchange="renderVentasEstilo()" style="width:140px"></label>
             <label style="font-size:11px;color:var(--muted)">Hasta <input type="date" id="ve-hasta" onchange="renderVentasEstilo()" style="width:140px"></label>
             <select id="ve-suc" onchange="renderVentasEstilo()" style="width:auto"><option value="">Todas las sucursales</option></select>
+            <select id="ve-cat" onchange="renderVentasEstilo()" style="width:auto"><option value="">Todas las categorías</option></select>
+            <select id="ve-linea" onchange="renderVentasEstilo()" style="width:auto"><option value="">Todas las líneas</option></select>
+            <select id="ve-marca" onchange="renderVentasEstilo()" style="width:auto"><option value="">Todas las marcas</option></select>
+            <select id="ve-orden" onchange="renderVentasEstilo()" style="width:auto"><option value="pzs">Ordenar: más piezas</option><option value="monto">Ordenar: más dinero</option></select>
+            <select id="ve-top" onchange="renderVentasEstilo()" style="width:auto"><option value="10">Gráfica: Top 10</option><option value="25">Top 25</option><option value="50">Top 50</option><option value="9999">Todos</option></select>
           </div>
           <div class="stat-grid sg3" style="margin-bottom:14px">
             <div class="scard"><div class="sl">Piezas vendidas</div><div class="sv" id="ve-k-pzs">0</div></div>
@@ -5757,6 +5762,7 @@ function startListeners(){
   push(onSnapshot(col('productos'),snap=>{
     productos=snap.docs.map(d=>({id:d.id,...d.data()}));
     renderInv();renderPOS();renderCatalogo();renderDashboard();
+    try{_refrescarVE();}catch(_){}
     // Auto-migrar tallas decimales → fracciones en silencio (solo una vez por sesión)
     if(!_migracionEjecutada){
       _migracionEjecutada = true;
@@ -5775,6 +5781,7 @@ function startListeners(){
   push(onSnapshot(query(col('ventas'),orderBy('createdAt','desc')),snap=>{
     ventas=snap.docs.map(d=>({id:d.id,...d.data()}));
     renderDashboard();renderHist();calcCorte();renderCuentas();
+    try{_refrescarVE();}catch(_){}
     if(typeof window._recRefreshHook==='function') window._recRefreshHook();
   }));
   // Entradas listener — refresh when entries change
@@ -6013,6 +6020,14 @@ function abrirModalProducto(id){
   if(stockSec) stockSec.style.display = puedeEditStock ? '' : 'none'; // hide qty inputs for vendedor/bodeguero
   aplicarVisibilidadCosto();
   openM('mo-prod');
+  // Refrescar catálogos desde la nube por si la carga inicial falló o se agregaron desde otro equipo
+  loadCatalogos().then(()=>{
+    const pp=editProdId?productos.find(x=>x.id===editProdId):null;
+    const cm=document.getElementById('p-marca')?.value||pp?.marca||'', cc=document.getElementById('p-color')?.value||pp?.color||'', cl=document.getElementById('p-locacion')?.value||pp?.locacion||'';
+    populateProdCatalogSelect('p-marca','marcas',editProdId?'Sin marca':'Seleccionar marca…',cm);
+    populateProdCatalogSelect('p-color','colores',editProdId?'Sin color':'Seleccionar color…',cc);
+    populateLocacionSelect(cl);
+  }).catch(()=>{});
 }
 
 function triggerPhotoInput(){document.getElementById('photo-input').click();}
@@ -7903,7 +7918,7 @@ async function loadCatalogos(){
     const {getDoc}=window._fb;
     const snap=await getDoc(docRef('config','catalogos'));
     catalogosData=snap.exists()?snap.data():{};
-  }catch(e){catalogosData={};}
+  }catch(e){ if(!catalogosData||!Object.keys(catalogosData).length) catalogosData={}; }
 
   // ── AUTO-MIGRACIÓN: convertir tallas decimales → fracciones al cargar ──
   // Si el catálogo en Firestore tiene "22.5", "28.5" etc., los convertimos
@@ -7934,7 +7949,22 @@ async function loadCatalogos(){
   buildPOSButtons();
 }
 
-function getCatalogList(key){ return catalogosData[key]||CFG_DEFAULTS[key]||[]; }
+let _gclCache={p:null,d:{}};
+function getCatalogList(key){
+  const base=catalogosData[key]||CFG_DEFAULTS[key]||[];
+  const campo={marcas:'marca',colores:'color',locaciones:'locacion',temporadas:'temporada',categorias:'cat',lineas:'linea'}[key];
+  if(!campo || typeof productos==='undefined') return base;
+  // Incluye también los valores que ya usan los productos, para que nunca falte uno registrado
+  if(_gclCache.p!==productos){ _gclCache={p:productos,d:{}}; }
+  const ck=key+'|'+base.join('|');
+  if(!_gclCache.d[ck]){
+    const set=new Map(); base.forEach(v=>set.set(String(v).trim().toUpperCase(),v));
+    productos.forEach(p=>{ const v=String(p[campo]||'').trim(); if(v && !set.has(v.toUpperCase())) set.set(v.toUpperCase(),v); });
+    const arr=[...set.values()];
+    _gclCache.d[ck]=(key==='locaciones'||key==='marcas'||key==='colores')?arr.sort((a,b)=>String(a).localeCompare(String(b),'es',{numeric:true})):arr;
+  }
+  return _gclCache.d[ck];
+}
 
 function renderCatalogosCfg(){
   const keys=['categorias','lineas','temporadas','marcas','colores','proveedores','vendedores','gastoCategorias','fuenteGasto','locaciones','tipoTransaccion','formaPago'];
@@ -20003,9 +20033,10 @@ function _ventasEstilo(desde,hasta,suc){
       let p=it.id&&byId.get(it.id);
       if(!p){ const c=String(it.sku||it.barcode||'').trim().toLowerCase(); p=_codeOk(c)?codeMap.get(c):null; }
       if(!p) return;
-      const e=get(ix.root(p.id),p);
+      const e=get(ix.root(p.id),p); e.tallas=e.tallas||{};
       const q=sg*Math.abs(Number(it.qty)||1), m=sg*Math.abs(Number(it.price)||0)*Math.abs(Number(it.qty)||1);
       e.pzs+=q; e.monto+=m;
+      const tl=String(it.talla||'—'); (e.tallas=e.tallas||{}); (e.tallas[tl]=e.tallas[tl]||{p:0,m:0}); e.tallas[tl].p+=q; e.tallas[tl].m+=m;
       if(!e.ult||v.fecha>e.ult) e.ult=v.fecha; if(!e.pri||v.fecha<e.pri) e.pri=v.fecha;
       const km=v.fecha.slice(0,7), ks=v.fecha.slice(0,4)+'-S'+String(getNumSemana(v.fecha)).padStart(2,'0');
       (e.mes[km]=e.mes[km]||{p:0,m:0}); e.mes[km].p+=q; e.mes[km].m+=m;
@@ -20018,7 +20049,7 @@ function _ventasEstilo(desde,hasta,suc){
     e.desc=base.desc||''; e.code=base.sku||base.barcode||''; e.foto=(e.prods.find(x=>x.foto)||{}).foto||'';
     e.stock=e.prods.reduce((a,x)=>a+_sumSt(x.stock),0);
     e.sucIds=[...new Set(e.prods.map(x=>x.sucursalId))];
-    e.precio=base.precio||0;
+    e.precio=base.precio||0; e.cat=base.cat||'—'; e.linea=base.linea||'—'; e.marca=base.marca||'Sin marca';
     out.push(e);
   });
   return out;
@@ -20050,18 +20081,52 @@ function renderAgotadosLive(){
 
 // ── Página: ventas por estilo ──
 let _veVista='mes', _veMetric='pzs', _veSel=null;
-function setVeVista(v){ _veVista=v; ['sem','mes'].forEach(k=>document.getElementById('ve-v-'+k)?.classList.toggle('on',k===v)); renderVentasEstilo(); }
+function setVeVista(v){ window._veLim=150; _veVista=v; ['sem','mes'].forEach(k=>document.getElementById('ve-v-'+k)?.classList.toggle('on',k===v)); renderVentasEstilo(); }
 function setVeMetric(m){ _veMetric=m; ['pzs','monto'].forEach(k=>document.getElementById('ve-m-'+k)?.classList.toggle('on',k===m)); renderVentasEstilo(); }
+function _refrescarVE(){
+  if(document.getElementById('page-ventas-estilo')?.classList.contains('on')) renderVentasEstilo();
+  if(document.getElementById('page-agotados')?.classList.contains('on')) renderAgotadosLive();
+}
+function veDetalle(root){
+  const d=document.getElementById('ve-desde')?.value||'', h=document.getElementById('ve-hasta')?.value||'', sc=document.getElementById('ve-suc')?.value||'';
+  const e=_ventasEstilo(d,h,sc).find(x=>x.root===root); if(!e) return;
+  const esB=p=>(sucursales.find(x=>x.id===p.sucursalId)||{}).tipo==='bodega';
+  const stk={}; // talla -> {t,b}
+  e.prods.forEach(p=>Object.entries(p.stock||{}).forEach(([t,v])=>{ const o=stk[t]=stk[t]||{t:0,b:0}; (esB(p)?o.b+=Number(v)||0:o.t+=Number(v)||0); }));
+  let tallas=[...new Set([...Object.keys(e.tallas||{}),...Object.keys(stk)])];
+  try{ tallas=sortTallas(tallas.filter(t=>t!=='—')).concat(tallas.filter(t=>t==='—')); }catch(_){}
+  const sumT=tallas.reduce((a,t)=>a+((stk[t]||{t:0}).t),0), sumB=tallas.reduce((a,t)=>a+((stk[t]||{b:0}).b),0);
+  const rows=tallas.map(t=>{const v=(e.tallas||{})[t]||{p:0,m:0}, k=stk[t]||{t:0,b:0}; const tot=k.t+k.b;
+    return `<tr><td class="mono" style="font-weight:800">${_escH(t)}</td><td class="mono" style="text-align:right">${v.p||'—'}</td><td class="mono" style="text-align:right">${v.m?fmt(v.m):'—'}</td><td class="mono" style="text-align:right">${k.t}</td><td class="mono" style="text-align:right">${k.b}</td><td class="mono" style="text-align:right;font-weight:800;${tot===0?'color:var(--red)':''}">${tot}</td></tr>`;}).join('');
+  document.getElementById('ve-det')?.remove();
+  const o=document.createElement('div'); o.id='ve-det';
+  o.style.cssText='position:fixed;inset:0;z-index:9995;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px';
+  o.onclick=ev=>{ if(ev.target===o) o.remove(); };
+  o.innerHTML=`<div style="background:var(--s1);color:var(--cream);border:1px solid var(--border);border-radius:16px;max-width:620px;width:100%;max-height:92vh;overflow:auto;padding:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:16px">Detalle del estilo</b><button class="btn btn-ghost btn-sm" onclick="document.getElementById('ve-det').remove()">✖</button></div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px">
+      ${e.foto?`<img src="${e.foto}" style="width:150px;height:150px;object-fit:cover;border-radius:12px;border:1px solid var(--border)">`:'<div style="width:150px;height:150px;border-radius:12px;background:var(--s3);display:flex;align-items:center;justify-content:center;font-size:56px">👟</div>'}
+      <div style="flex:1;min-width:180px"><div class="mono" style="font-size:18px;font-weight:900">${_escH(e.code)}</div><div style="margin:2px 0 6px">${_escH(e.desc)}</div>
+        <div style="font-size:12px;color:var(--muted)">${_escH(e.marca)} · ${_escH(e.cat)} · ${_escH(e.linea)} · Precio ${fmt(e.precio)}</div>
+        <div style="margin-top:8px;font-size:13px">Vendidas: <b>${e.pzs}</b> pzs · <b>${fmt(e.monto)}</b></div>
+        <div style="font-size:13px">En inventario: <b>${sumT+sumB}</b> pzs (Tienda ${sumT} · Stock ${sumB})</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">${e.pri?'Primera venta '+fmtFecha(e.pri)+' · última '+fmtFecha(e.ult):'Sin ventas en el rango'}</div>
+        <button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="document.getElementById('ve-det').remove();veSel('${e.root}')">📈 Ver en gráfica</button></div></div>
+    <div class="tw" style="overflow:auto"><table><thead><tr><th>Talla</th><th style="text-align:right">Vendidas</th><th style="text-align:right">$ Vendido</th><th style="text-align:right">Tienda</th><th style="text-align:right">Stock</th><th style="text-align:right">Quedan</th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="text-align:center;color:var(--muted)">Sin tallas</td></tr>'}</tbody></table></div></div>`;
+  document.body.appendChild(o);
+}
 function veSel(root){ _veSel=(_veSel===root?null:root); renderVentasEstilo(); }
 function _veData(){
   const d=document.getElementById('ve-desde')?.value||'', h=document.getElementById('ve-hasta')?.value||'', sc=document.getElementById('ve-suc')?.value||'';
   const q=(document.getElementById('ve-q')?.value||'').toLowerCase().trim();
-  let L=_ventasEstilo(d,h,sc).filter(e=>e.pzs!==0||e.monto!==0).filter(e=>!q||e.code.toLowerCase().includes(q)||e.desc.toLowerCase().includes(q));
+  const fm=document.getElementById('ve-marca')?.value||'', fc=document.getElementById('ve-cat')?.value||'', fl=document.getElementById('ve-linea')?.value||'';
+  let L=_ventasEstilo(d,h,sc).filter(e=>e.pzs!==0||e.monto!==0).filter(e=>!q||e.code.toLowerCase().includes(q)||e.desc.toLowerCase().includes(q)).filter(e=>!fc||e.cat===fc).filter(e=>!fl||e.linea===fl).filter(e=>!fm||e.marca===fm);
   const key=_veVista==='sem'?'sem':'mes';
   const per=[...new Set(L.flatMap(e=>Object.keys(e[key])))].sort();
   const val=(e,k)=>{ const x=e[key][k]; return x?(_veMetric==='pzs'?x.p:x.m):0; };
+  const ord=document.getElementById('ve-orden')?.value||'pzs';
   L.forEach(e=>{ e._t=_veMetric==='pzs'?e.pzs:e.monto; });
-  L.sort((a,b)=>b._t-a._t);
+  L.sort((a,b)=> ord==='monto' ? (b.monto-a.monto)||(b.pzs-a.pzs) : (b.pzs-a.pzs)||(b.monto-a.monto));
   return {L,per,key,val};
 }
 function renderVentasEstilo(){
@@ -20070,6 +20135,7 @@ function renderVentasEstilo(){
   if(ds&&!ds.value) ds.value=new Date().getFullYear()+'-01-01';
   if(hs&&!hs.value) hs.value=hoy();
   const ss=document.getElementById('ve-suc'); if(ss&&ss.options.length<=1) sucursales.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.nombre;ss.appendChild(o);});
+  [['ve-cat','cat','Todas las categorías'],['ve-linea','linea','Todas las líneas'],['ve-marca','marca','Todas las marcas']].forEach(([id,f,all])=>{ const el=document.getElementById(id); if(!el) return; const cur=el.value; const vals=[...new Set(productos.map(p=>p[f]||(f==='marca'?'Sin marca':'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')); el.innerHTML='<option value="">'+all+'</option>'+vals.map(v=>`<option value="${_escH(v)}">${_escH(v)}</option>`).join(''); el.value=vals.includes(cur)?cur:''; });
   const D=_veData();
   const lbl=k=>_veVista==='sem'?'S'+parseInt(k.slice(6)):_MESES_C[parseInt(k.slice(5,7))-1]+' '+k.slice(2,4);
   const fm=n=>_veMetric==='pzs'?String(n):fmt(n);
@@ -20081,14 +20147,16 @@ function renderVentasEstilo(){
   // gráficas
   const mx=Math.max(...D.per.map(k=>totP[k]),1);
   const barras=D.per.map(k=>{const v=sel?D.val(sel,k):totP[k];const m2=sel?Math.max(...D.per.map(x=>D.val(sel,x)),1):mx;return `<div class="gres-bar" title="${lbl(k)}: ${fm(v)}"><div class="gres-bar-v">${_veMetric==='pzs'?v:(v>=1000?Math.round(v/1000)+'k':Math.round(v))}</div><div class="gres-bar-f" style="height:${Math.max(2,Math.round(Math.max(v,0)/m2*140))}px"></div><div class="gres-bar-l">${lbl(k)}</div></div>`;}).join('');
-  const top=D.L.slice(0,10), tmx=Math.max(...top.map(e=>e._t),1);
+  const topN=parseInt(document.getElementById('ve-top')?.value)||10;
+  const top=D.L.slice(0,topN), tmx=Math.max(...top.map(e=>e._t),1);
   const hb=top.map(e=>`<div style="display:flex;align-items:center;gap:8px;margin:5px 0;cursor:pointer" onclick="veSel('${e.root}')"><div style="width:84px;font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${_escH(e.desc)}">${_escH(e.code)}</div><div style="flex:1;background:var(--s3);border-radius:6px;height:16px"><div style="width:${Math.max(2,Math.round(Math.max(e._t,0)/tmx*100))}%;height:16px;border-radius:6px;background:${e.root===_veSel?'var(--gold)':'var(--accent)'}"></div></div><div class="mono" style="width:80px;text-align:right;font-size:12px">${fm(e._t)}</div></div>`).join('');
   document.getElementById('ve-graficas').innerHTML=`<div class="card" style="flex:2;min-width:280px"><div class="card-title">${sel?_escH(sel.code)+' — '+_escH(sel.desc):'Todos los estilos'} · por ${_veVista==='sem'?'semana':'mes'} (${_veMetric==='pzs'?'piezas':'dinero'}) ${sel?'<button class="btn btn-ghost btn-xs" onclick="veSel(null)">✖ ver todos</button>':''}</div><div class="gres-bars">${barras||'<div style="color:var(--muted)">Sin datos</div>'}</div></div>
-   <div class="card" style="flex:1;min-width:260px"><div class="card-title">Top 10 estilos (clic para ver su detalle)</div>${hb||'<div style="color:var(--muted)">Sin datos</div>'}</div>`;
+   <div class="card" style="flex:1;min-width:260px"><div class="card-title">Estilos ordenados por ${(document.getElementById('ve-orden')?.value||'pzs')==='monto'?'dinero':'piezas'} · ${top.length} de ${D.L.length} (clic para ver su detalle)</div><div style="max-height:380px;overflow:auto">${hb||'<div style="color:var(--muted)">Sin datos</div>'}</div></div>`;
   if(!D.L.length){ wrap.innerHTML='<div class="empty" style="padding:30px"><div>Sin ventas en este rango.</div></div>'; return; }
-  wrap.innerHTML=`<div class="tw" style="overflow:auto;max-height:70vh"><table style="min-width:${360+D.per.length*84}px"><thead><tr><th style="position:sticky;left:0;z-index:3;background:var(--s2);min-width:200px">Estilo</th>${D.per.map(k=>`<th style="text-align:right;white-space:nowrap">${lbl(k)}</th>`).join('')}<th style="text-align:right;background:var(--accent-dim)">TOTAL</th><th style="text-align:right">Pzs</th><th style="text-align:right">$ Total</th></tr></thead><tbody>
-   ${D.L.map(e=>`<tr style="cursor:pointer;${e.root===_veSel?'background:rgba(240,180,41,.14)':''}" onclick="veSel('${e.root}')"><td style="position:sticky;left:0;background:var(--s1);white-space:nowrap"><b class="mono">${_escH(e.code)}</b> <span style="font-size:11px;color:var(--muted)">${_escH(e.desc.slice(0,28))}</span></td>${D.per.map(k=>{const v=D.val(e,k);return `<td class="mono" style="text-align:right;font-size:12px">${v?fm(v):'<span style="color:var(--faint)">—</span>'}</td>`;}).join('')}<td class="mono" style="text-align:right;font-weight:800;background:var(--accent-dim)">${fm(e._t)}</td><td class="mono" style="text-align:right">${e.pzs}</td><td class="mono" style="text-align:right">${fmt(e.monto)}</td></tr>`).join('')}
-   <tr style="border-top:2px solid var(--border)"><td style="position:sticky;left:0;background:var(--s2);font-weight:900">TOTAL</td>${D.per.map(k=>`<td class="mono" style="text-align:right;font-weight:800;background:var(--s2)">${fm(totP[k])}</td>`).join('')}<td class="mono" style="text-align:right;font-weight:900;background:var(--accent-dim)">${fm(gran)}</td><td class="mono" style="text-align:right;font-weight:800">${tp}</td><td class="mono" style="text-align:right;font-weight:800">${fmt(tm)}</td></tr></tbody></table></div>`;
+  const _lim=window._veLim||150, _vis=D.L.slice(0,_lim);
+  wrap.innerHTML=`<div style="font-size:12px;color:var(--muted);margin-bottom:6px">${D.L.length} estilos · mostrando ${_vis.length}</div><div class="tw" style="overflow:auto;max-height:75vh"><table style="min-width:${360+D.per.length*84}px"><thead><tr><th style="position:sticky;left:0;z-index:3;background:var(--s2);min-width:200px">Estilo</th>${D.per.map(k=>`<th style="text-align:right;white-space:nowrap">${lbl(k)}</th>`).join('')}<th style="text-align:right;background:var(--accent-dim)">TOTAL</th><th style="text-align:right">Pzs</th><th style="text-align:right">$ Total</th></tr></thead><tbody>
+   ${_vis.map(e=>`<tr style="cursor:pointer;${e.root===_veSel?'background:rgba(240,180,41,.14)':''}" onclick="veDetalle('${e.root}')"><td style="position:sticky;left:0;background:var(--s1);white-space:nowrap"><b class="mono">${_escH(e.code)}</b> <span style="font-size:11px;color:var(--muted)">${_escH(e.desc.slice(0,28))}</span></td>${D.per.map(k=>{const v=D.val(e,k);return `<td class="mono" style="text-align:right;font-size:12px">${v?fm(v):'<span style="color:var(--faint)">—</span>'}</td>`;}).join('')}<td class="mono" style="text-align:right;font-weight:800;background:var(--accent-dim)">${fm(e._t)}</td><td class="mono" style="text-align:right">${e.pzs}</td><td class="mono" style="text-align:right">${fmt(e.monto)}</td></tr>`).join('')}
+   <tr style="border-top:2px solid var(--border)"><td style="position:sticky;left:0;background:var(--s2);font-weight:900">TOTAL</td>${D.per.map(k=>`<td class="mono" style="text-align:right;font-weight:800;background:var(--s2)">${fm(totP[k])}</td>`).join('')}<td class="mono" style="text-align:right;font-weight:900;background:var(--accent-dim)">${fm(gran)}</td><td class="mono" style="text-align:right;font-weight:800">${tp}</td><td class="mono" style="text-align:right;font-weight:800">${fmt(tm)}</td></tr></tbody></table></div>`+(D.L.length>_vis.length?`<div style="text-align:center;margin:10px"><button class="btn btn-ghost" onclick="window._veLim=(window._veLim||150)+200;renderVentasEstilo()">Mostrar más (${D.L.length-_vis.length} restantes)</button> <button class="btn btn-accent" onclick="window._veLim=99999;renderVentasEstilo()">Mostrar todos</button></div>`:'');
 }
 async function exportarVentasEstiloExcel(){
   const d=document.getElementById('ve-desde')?.value||'', h=document.getElementById('ve-hasta')?.value||'', sc=document.getElementById('ve-suc')?.value||'';
