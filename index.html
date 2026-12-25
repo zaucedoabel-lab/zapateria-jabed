@@ -1986,6 +1986,13 @@ body[class*="tema-"] .toast{font-family:var(--font)}
 
                   <!-- Apartado fields -->
                   <div id="c-apartado-section" style="display:none;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px">
+                    <div id="c-exist-box" style="background:var(--s1);border:1px dashed var(--gold);border-radius:8px;padding:8px;margin-bottom:10px">
+                      <label style="font-size:13px;font-weight:700">➕ Agregar a una nota existente <span style="color:var(--faint);font-weight:400">(opcional)</span></label>
+                      <input type="text" id="c-exist-q" placeholder="Buscar por N° de nota, nombre o teléfono…" autocomplete="off" oninput="buscarNotaExistente()" onfocus="buscarNotaExistente()" style="font-size:14px;padding:9px;margin-top:6px">
+                      <div id="c-exist-res" style="max-height:170px;overflow:auto;margin-top:4px"></div>
+                      <input type="hidden" id="c-exist-id">
+                      <div id="c-exist-sel" style="display:none;margin-top:6px;padding:8px;border-radius:8px;background:rgba(34,197,94,.14);font-size:12px"></div>
+                    </div>
                     <div class="fg" style="margin-bottom:8px"><label style="font-size:13px;font-weight:600">Anticipo / Abono inicial ($)</label><input type="number" id="c-anticipo" placeholder="0.00" step="0.01" min="0" style="font-size:16px;padding:10px" oninput="calcCambio()"></div>
                     <div class="fg"><label style="font-size:13px;font-weight:600">Fecha Límite</label><input type="date" id="c-fecha-aprt" style="font-size:14px;padding:10px"></div>
                   </div>
@@ -4713,7 +4720,7 @@ body[class*="tema-"] .toast{font-family:var(--font)}
         <div class="fg"><label>📍 Locación <span style="color:var(--faint)">(ej: A-1, B-3…)</span></label>
           <select id="p-locacion"><option value="">Sin locación asignada</option></select>
         </div>
-        <div class="fg"></div>
+        <div class="fg"><label>🚚 Proveedor</label><div style="display:flex;gap:6px"><select id="p-proveedor" style="flex:1;min-width:0"><option value="">Sin proveedor</option></select><button type="button" class="btn btn-ghost" title="Agregar proveedor" onclick="agregarCatalogoDesdeForm('proveedores','p-proveedor','proveedor')" style="padding:0 14px;font-weight:800">＋</button></div></div>
       </div>
       <div class="fg" id="p-tallas-section"><label>Tallas (selecciona las disponibles)</label><div id="p-tallas-sel"></div></div>
       <div id="p-stock-inputs"></div>
@@ -5994,6 +6001,7 @@ function abrirModalProducto(id){
       populateProdCatalogSelect('p-marca','marcas','Sin marca',p.marca||'');
       populateProdCatalogSelect('p-color','colores','Sin color',p.color||'');
       populateLocacionSelect(p.locacion||'');
+      populateProdCatalogSelect('p-proveedor','proveedores','Sin proveedor',p.proveedor||'');
       if(p.sucursalId)_asegurarOpcion('p-suc',p.sucursalId);
       if(p.foto){document.getElementById('photo-preview').src=p.foto;document.getElementById('photo-preview').style.display='block';document.getElementById('photo-placeholder').style.display='none';}
       renderTallasSel(p);
@@ -6007,6 +6015,7 @@ function abrirModalProducto(id){
     populateProdCatalogSelect('p-marca','marcas','Seleccionar marca…','');
     populateProdCatalogSelect('p-color','colores','Seleccionar color…','');
     populateLocacionSelect('');
+    populateProdCatalogSelect('p-proveedor','proveedores','Sin proveedor','');
     if(sucursales.length>0)sucSel.value=sucursales[0].id;
     renderTallasSel(null);
   }
@@ -6027,6 +6036,7 @@ function abrirModalProducto(id){
     populateProdCatalogSelect('p-marca','marcas',editProdId?'Sin marca':'Seleccionar marca…',cm);
     populateProdCatalogSelect('p-color','colores',editProdId?'Sin color':'Seleccionar color…',cc);
     populateLocacionSelect(cl);
+    populateProdCatalogSelect('p-proveedor','proveedores','Sin proveedor',document.getElementById('p-proveedor')?.value||pp?.proveedor||'');
   }).catch(()=>{});
 }
 
@@ -6195,6 +6205,7 @@ async function saveProducto(){
     color:document.getElementById('p-color').value.trim(),
     notas:document.getElementById('p-notas').value.trim(),
     locacion:document.getElementById('p-locacion')?.value.trim()||'',
+    proveedor:document.getElementById('p-proveedor')?.value.trim()||'',
     stock,
     sucursalId:sucId,
     foto,
@@ -7952,7 +7963,7 @@ async function loadCatalogos(){
 let _gclCache={p:null,d:{}};
 function getCatalogList(key){
   const base=catalogosData[key]||CFG_DEFAULTS[key]||[];
-  const campo={marcas:'marca',colores:'color',locaciones:'locacion',temporadas:'temporada',categorias:'cat',lineas:'linea'}[key];
+  const campo={marcas:'marca',colores:'color',locaciones:'locacion',proveedores:'proveedor',temporadas:'temporada',categorias:'cat',lineas:'linea'}[key];
   if(!campo || typeof productos==='undefined') return base;
   // Incluye también los valores que ya usan los productos, para que nunca falte uno registrado
   if(_gclCache.p!==productos){ _gclCache={p:productos,d:{}}; }
@@ -7961,7 +7972,7 @@ function getCatalogList(key){
     const set=new Map(); base.forEach(v=>set.set(String(v).trim().toUpperCase(),v));
     productos.forEach(p=>{ const v=String(p[campo]||'').trim(); if(v && !set.has(v.toUpperCase())) set.set(v.toUpperCase(),v); });
     const arr=[...set.values()];
-    _gclCache.d[ck]=(key==='locaciones'||key==='marcas'||key==='colores')?arr.sort((a,b)=>String(a).localeCompare(String(b),'es',{numeric:true})):arr;
+    _gclCache.d[ck]=(key==='locaciones'||key==='marcas'||key==='colores'||key==='proveedores')?arr.sort((a,b)=>String(a).localeCompare(String(b),'es',{numeric:true})):arr;
   }
   return _gclCache.d[ck];
 }
@@ -8636,7 +8647,8 @@ async function _cobrarInternal(){
     }
   }
   // 3. Apartado: anticipo debe ser mayor a 0
-  if(isACpre&&anticipoPre<=0){
+  const _existePre=isACpre&&document.getElementById('c-exist-id')?.value;
+  if(isACpre&&anticipoPre<=0&&!_existePre){
     toast('⚠️ Ingresa el monto del anticipo','err');
     return;
   }
@@ -8712,16 +8724,38 @@ async function _cobrarInternal(){
       sucursalId:sucId||'',
       createdAt:new Date().toISOString()
     };
-    await window._fb.addDoc(col('ventas'),ventaDoc);
+    let notaFinal=ventaDoc;
+    const _exId=isAC?(document.getElementById('c-exist-id')?.value||''):'';
+    const _exV=_exId?ventas.find(x=>x.id===_exId):null;
+    if(_exV){
+      // ── Agregar a nota existente: se suman artículos, total y anticipo; cada artículo guarda la fecha en que se llevó ──
+      const nuevos=ventaDoc.items.map(i=>({...i,fechaLlevo:hoy()}));
+      const viejos=(_exV.items||[]).map(i=>i.fechaLlevo?i:{...i,fechaLlevo:_exV.fecha});
+      const upd={
+        items:[...viejos,...nuevos],
+        subtotal:(_exV.subtotal||_exV.total||0)+sub,
+        descuento:(_exV.descuento||0)+dm,
+        total:(_exV.total||0)+total,
+        anticipo:(_exV.anticipo||0)+anticipo,
+        agregados:[...(_exV.agregados||[]),{fecha:hoy(),hora:hora(),total,anticipo,pago,mixtoEfectivo:mixtoEf||0,mixtoTarjeta:mixtoTar||0,vendedor,piezas:nuevos.reduce((a,i)=>a+(i.qty||1),0)}]
+      };
+      await window._fb.updateDoc(docRef('ventas',_exId),upd);
+      const ix=ventas.findIndex(x=>x.id===_exId); if(ix>=0) ventas[ix]={...ventas[ix],...upd};
+      notaFinal={..._exV,...upd,id:_exId};
+    } else {
+      await window._fb.addDoc(col('ventas'),ventaDoc);
+    }
     // ── Venta guardada exitosamente — cerrar modal y limpiar ──
     // Do this FIRST before any other operations that could throw
     carrito=[];
     cerrarModalCobro();
     if(!isAC) toast('✅ Venta registrada: '+fmt(total));
+    else if(_exV) toast('✅ Agregado a la nota #'+(_exV.notaFolio||'—')+' · '+fmt(total));
     // ── Mostrar modal WhatsApp ticket ──
     if(!isAC) setTimeout(()=>mostrarTicketWA(ventaDoc),350);
     // Reset cart panel fields
     try{
+      quitarNotaExistente();
       ['c-desc','c-anticipo','c-nota-nombre','c-nota-tel','c-nota-folio','c-recibido','c-monedero-monto'].forEach(id=>{
         const el=document.getElementById(id);
         if(el)el.value=id==='c-desc'?'0':'';
@@ -8759,7 +8793,7 @@ async function _cobrarInternal(){
     // Side effects after modal is closed
     try{
       if(clienteId&&tipoVenta==='venta') await acumularPuntosCliente(clienteId, total, tipoVenta);
-      if(isAC) mostrarNotaSeparo({...ventaDoc,items:ventaDoc.items||[]});
+      if(isAC) mostrarNotaSeparo({...notaFinal,items:notaFinal.items||[]});
     }catch(sideErr){
       console.warn('cobrar side effect error:', sideErr);
     }
@@ -8887,7 +8921,7 @@ function renderCuentas(){
       <td><div style="font-size:12px">${v.fecha}</div><div style="font-size:10px;color:var(--muted)">${v.hora||''}</div></td>
       <td><div style="font-weight:500;font-size:13px">${v.cliente}</div><div style="font-size:10px;color:var(--muted)">${v.notaTel||v.vendedor||'—'}</div></td>
       <td>${tipoLabel}</td>
-      <td style="font-size:11px;max-width:140px;white-space:normal">${(v.items||[]).map(x=>`${x.desc} T${x.talla}`).join(', ')}</td>
+      <td style="font-size:11px;max-width:140px;white-space:normal">${(v.items||[]).map(x=>`${x.desc} T${x.talla}${x.fechaLlevo&&x.fechaLlevo!==v.fecha?' ('+x.fechaLlevo.slice(5).split('-').reverse().join('/')+')':''}`).join(', ')}</td>
       <td class="mono" style="color:var(--cream)">${fmt(v.total)}</td>
       <td class="mono" style="color:var(--green)">${fmt(v.anticipo||0)}</td>
       <td class="mono" style="color:var(--blue)">${fmt(abonado)}</td>
@@ -10471,9 +10505,9 @@ function mostrarNotaSeparo(ventaData){
   notaSeparoData=ventaData;
   const c=ventaData;
   // Use manual folio if provided, else auto-increment
-  const folioManual=document.getElementById('c-nota-folio')?.value.trim();
+  const folioManual=c.notaFolio||document.getElementById('c-nota-folio')?.value.trim();
   const folioNum=folioManual||String(++folioSeparo).padStart(6,'0');
-  const fechaHoy=hoy();
+  const fechaHoy=c.fecha||hoy();
   const [anio,mes,dia]=fechaHoy.split('-');
   document.getElementById('nota-sep-body').innerHTML=`
     <div style="text-align:center;border-bottom:2px solid var(--border);padding-bottom:12px;margin-bottom:12px">
@@ -10499,6 +10533,7 @@ function mostrarNotaSeparo(ventaData){
       <thead>
         <tr style="border-bottom:1px solid var(--border)">
           <th style="text-align:left;padding:4px 6px;font-size:11px;color:var(--muted)">CANT.</th>
+          <th style="text-align:left;padding:4px 6px;font-size:11px;color:var(--muted)">FECHA</th>
           <th style="text-align:left;padding:4px 6px;font-size:11px;color:var(--muted)">DESCRIPCIÓN</th>
           <th style="text-align:right;padding:4px 6px;font-size:11px;color:var(--muted)">PRECIO</th>
           <th style="text-align:right;padding:4px 6px;font-size:11px;color:var(--muted)">IMPORTE</th>
@@ -10507,6 +10542,7 @@ function mostrarNotaSeparo(ventaData){
       <tbody>
         ${(c.items||[]).map(item=>`<tr style="border-bottom:1px solid var(--border)">
           <td style="padding:5px 6px">${item.qty}</td>
+          <td style="padding:5px 6px;white-space:nowrap;font-size:11px">${(()=>{const f=item.fechaLlevo||c.fecha||fechaHoy;const [a,m,d]=String(f).split('-');return d+'/'+m+'/'+String(a).slice(2);})()}</td>
           <td style="padding:5px 6px">
             <span style="font-size:11px;color:var(--gold);font-family:var(--mono);font-weight:800">${item.sku||item.barcode||''}</span>
             ${item.desc} <strong>T${item.talla}</strong>${item.color?' / '+item.color:''}
@@ -19755,7 +19791,7 @@ function _mismoArticuloPre(prev, p){
   // prev: datos del producto ANTES de editar (códigos viejos); p: candidato
   return _mismoArticulo(prev,p);
 }
-const _CAMPOS_SYNC = ['barcode','sku','desc','cat','linea','temporada','marca','color','precio','costo','costoCompra','notas','barcodeTallas'];
+const _CAMPOS_SYNC = ['barcode','sku','desc','cat','linea','temporada','marca','color','precio','costo','costoCompra','notas','barcodeTallas','proveedor'];
 async function _sincronizarGemelos(srcId, data, prev){
   const src = productos.find(p=>p.id===srcId); if(!src || src.esLiquidacion) return 0;
   const ref = {...prev, id:srcId};
@@ -19790,7 +19826,7 @@ async function corregirGemelos(){
   const tiendas=productos.filter(p=>!esB(p)&&!p.esLiquidacion);
   const bodegas=productos.filter(p=>esB(p)&&!p.esLiquidacion);
   const usados=new Set(); const cambios=[];
-  const campos=['desc','cat','linea','temporada','marca','color','precio','costo','costoCompra','notas'];
+  const campos=['desc','cat','linea','temporada','marca','color','precio','costo','costoCompra','notas','proveedor'];
   tiendas.forEach(t=>{
     const cands=bodegas.filter(b=>!usados.has(b.id)&&_mismoArticulo(b,t)).sort((a,b)=>(b.creadoDesde===t.id)-(a.creadoDesde===t.id));
     const b=cands[0]; if(!b) return; usados.add(b.id);
@@ -20026,10 +20062,11 @@ function _ventasEstilo(desde,hasta,suc){
   productos.forEach(p=>{ const r=ix.root(p.id); get(r).prods.push(p); });
   ventas.forEach(v=>{
     const tv=v.tipoVenta||'venta'; if(tv==='abono'||!v.fecha) return;
-    if(desde&&v.fecha<desde) return; if(hasta&&v.fecha>hasta) return;
     if(suc&&v.sucursalId!==suc) return;
     const sg=tv==='devolucion'?-1:1;
     (v.items||[]).forEach(it=>{
+      const vf=it.fechaLlevo||v.fecha;
+      if(desde&&vf<desde) return; if(hasta&&vf>hasta) return;
       let p=it.id&&byId.get(it.id);
       if(!p){ const c=String(it.sku||it.barcode||'').trim().toLowerCase(); p=_codeOk(c)?codeMap.get(c):null; }
       if(!p) return;
@@ -20037,8 +20074,8 @@ function _ventasEstilo(desde,hasta,suc){
       const q=sg*Math.abs(Number(it.qty)||1), m=sg*Math.abs(Number(it.price)||0)*Math.abs(Number(it.qty)||1);
       e.pzs+=q; e.monto+=m;
       const tl=String(it.talla||'—'); (e.tallas=e.tallas||{}); (e.tallas[tl]=e.tallas[tl]||{p:0,m:0}); e.tallas[tl].p+=q; e.tallas[tl].m+=m;
-      if(!e.ult||v.fecha>e.ult) e.ult=v.fecha; if(!e.pri||v.fecha<e.pri) e.pri=v.fecha;
-      const km=v.fecha.slice(0,7), ks=v.fecha.slice(0,4)+'-S'+String(getNumSemana(v.fecha)).padStart(2,'0');
+      if(!e.ult||vf>e.ult) e.ult=vf; if(!e.pri||vf<e.pri) e.pri=vf;
+      const km=vf.slice(0,7), ks=vf.slice(0,4)+'-S'+String(getNumSemana(vf)).padStart(2,'0');
       (e.mes[km]=e.mes[km]||{p:0,m:0}); e.mes[km].p+=q; e.mes[km].m+=m;
       (e.sem[ks]=e.sem[ks]||{p:0,m:0}); e.sem[ks].p+=q; e.sem[ks].m+=m;
     });
@@ -20176,6 +20213,42 @@ async function exportarVentasEstiloExcel(){
     const csv='\uFEFF'+hoja(mk,'mes',lm).map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download=nombre.replace('.xlsx','.csv'); a.click();
   }
+}
+
+
+// ══════════════ POS: agregar a nota existente (apartado / crédito) ══════════════
+function _notasAbiertas(){
+  return ventas.filter(v=>(v.tipoVenta==='apartado'||v.tipoVenta==='credito') && getSaldo(v)>0);
+}
+function buscarNotaExistente(){
+  const res=document.getElementById('c-exist-res'); if(!res) return;
+  const q=(document.getElementById('c-exist-q')?.value||'').trim().toLowerCase();
+  const cliId=document.getElementById('c-cliente-sel')?.value||'';
+  let L=_notasAbiertas();
+  if(q){
+    L=L.filter(v=>[v.notaFolio,v.notaNombre,v.cliente,v.notaTel].some(x=>String(x||'').toLowerCase().includes(q)));
+  } else if(cliId){
+    L=L.filter(v=>v.clienteId===cliId);
+  } else { res.innerHTML='<div style="font-size:11px;color:var(--muted);padding:4px">Escribe el N° de nota, el nombre o el teléfono.</div>'; return; }
+  L=L.sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')).slice(0,10);
+  res.innerHTML=L.length?L.map(v=>`<div onclick="elegirNotaExistente('${v.id}')" style="cursor:pointer;padding:7px 8px;border:1px solid var(--border);border-radius:8px;margin-top:4px;background:var(--s2);font-size:12px"><b class="mono">${v.notaFolio?'#'+_escH(v.notaFolio):'(sin folio)'}</b> · ${_escH(v.notaNombre||v.cliente||'—')} <span style="color:var(--muted)">${_escH(v.notaTel||'')}</span><br><span style="color:var(--muted)">${v.tipoVenta==='credito'?'Crédito':'Apartado'} · ${v.fecha} · Total ${fmt(v.total)} · </span><b style="color:var(--red)">Saldo ${fmt(getSaldo(v))}</b></div>`).join(''):'<div style="font-size:11px;color:var(--muted);padding:4px">Sin notas abiertas con esa búsqueda.</div>';
+}
+function elegirNotaExistente(id){
+  const v=ventas.find(x=>x.id===id); if(!v) return;
+  document.getElementById('c-exist-id').value=id;
+  document.getElementById('c-exist-res').innerHTML='';
+  document.getElementById('c-exist-q').value='';
+  const sel=document.getElementById('c-exist-sel'); sel.style.display='block';
+  sel.innerHTML=`✅ Se agregará a la nota <b>${v.notaFolio?'#'+_escH(v.notaFolio):'(sin folio)'}</b> de <b>${_escH(v.notaNombre||v.cliente||'—')}</b> (saldo actual ${fmt(getSaldo(v))}). Sin crear otra nota. <button type="button" class="btn btn-ghost btn-xs" onclick="quitarNotaExistente()">✖ Quitar</button>`;
+  // los datos de la nota se toman de la existente
+  const set=(i,val)=>{const e=document.getElementById(i); if(e&&!e.value) e.value=val||'';};
+  set('c-nota-nombre',v.notaNombre); set('c-nota-tel',v.notaTel);
+}
+function quitarNotaExistente(){
+  const a=document.getElementById('c-exist-id'); if(a) a.value='';
+  const b=document.getElementById('c-exist-sel'); if(b){ b.style.display='none'; b.innerHTML=''; }
+  const c=document.getElementById('c-exist-res'); if(c) c.innerHTML='';
+  const d=document.getElementById('c-exist-q'); if(d) d.value='';
 }
 
 </script>
